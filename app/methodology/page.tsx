@@ -165,7 +165,10 @@ export default async function Methodology() {
         non-conference wins, bowl wins and CFP results, like European soccer&apos;s Champions League places. It uses only
         game results, not our models. 2020 is left out of every coefficient (COVID cut many schedules to conference
         games only); windows reach back one more season instead. Seasons a team played as an independent are scaled to a
-        typical team&apos;s number of non-conference games, including after it joins a conference. Conference title games aren&apos;t flagged in our data source, so we identify them
+        typical team&apos;s number of non-conference games, including after it joins a conference. In the 24-team
+        format the two extra Performance Spot bids go to the conferences with the best non-conference results in the
+        current regular season, so they are decided on the field (a conference without a bid sends its runner-up and its
+        champion still competes for a Champions Path spot); the 12-team format&apos;s one goes by last season. Conference title games aren&apos;t flagged in our data source, so we identify them
         as the conference game played after both teams had finished a full conference schedule. In 2020 the shortened
         schedules make that impossible, so 2020 champions are the best conference records. The full rules are on that
         page.

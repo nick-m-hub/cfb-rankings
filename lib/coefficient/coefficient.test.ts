@@ -189,10 +189,54 @@ test("24-team: exactly 24 teams, no duplicates, rank bids + Performance Spots + 
 });
 
 test("24-team: the two Performance Spots go to two different conferences, each to its next team", () => {
+  // No 2021 non-conference points anywhere, so every conference ties and the better ranks win.
   const r = computePlayoff(fixture24(), 2021, FORMAT_24, SCORING);
   assert.deepEqual(r.performance.map((p) => p.conference), ["C1", "C2"]);
   const perf = r.field.filter((t) => t.via.kind === "performance");
   assert.deepEqual(perf.map((t) => t.teamId).sort(), [team(1, 6), team(2, 6)]);
+});
+
+test("24-team: Performance Spots go by this season's regular-season non-conference points, upset bonus included", () => {
+  const data = fixture24();
+  // C8 beats a C1 team (2 + upset 1 = 3); C9 beats the independent (2, no upset bonus for beating an independent).
+  data.games.push(g(2021, 1, team(8, 2), team(1, 7)), g(2021, 1, team(9, 2), IND));
+  const r = computePlayoff(data, 2021, FORMAT_24, SCORING);
+  assert.deepEqual(r.performance, [
+    { conference: "C8", score: 3 / 7 },
+    { conference: "C9", score: 2 / 7 },
+  ]);
+  // C8 and C9 have no rank bids, so their runners-up take the spots and their champions stay in the Champions
+  // Path (C7, C8, C9 champions; C7's 7-0 and C8's 6-0 go in on record, then coefficient). Field stays 24.
+  const perf = r.field.filter((t) => t.via.kind === "performance").map((t) => t.teamId).sort();
+  assert.deepEqual(perf, [team(8, 2), team(9, 2)]);
+  assert.deepEqual(r.championsPath.map((s) => s.teamId), [team(7, 1), team(8, 1), team(9, 1)]);
+  assert.deepEqual(r.field.filter((t) => t.via.kind === "champions").map((t) => t.teamId), [team(7, 1), team(8, 1)]);
+  assert.equal(r.field.length, 24);
+  assert.equal(new Set(r.field.map((t) => t.teamId)).size, 24);
+  assert.equal(r.conferences.find((c) => c.conference === "C8")!.seasonScore, 3 / 7);
+  // The 12-team format still uses last season's score and shows no current-season column.
+  const r12 = computePlayoff(data, 2021, FORMAT_12, SCORING);
+  assert.deepEqual(r12.performance.map((p) => p.conference), ["C1"]);
+  assert.equal(r12.conferences[0].seasonScore, undefined);
+});
+
+test("24-team: with no independent in, two bid-less Performance Spot winners still leave a full field", () => {
+  const data = fixture24();
+  data.games = data.games.filter((x) => x.h !== IND && x.a !== IND); // the independent no longer takes C7's bid
+  data.games.push(g(2021, 1, team(8, 2), team(1, 7)), g(2021, 1, team(9, 2), team(2, 7)));
+  const r = computePlayoff(data, 2021, FORMAT_24, SCORING);
+  assert.equal(r.independentIn, null);
+  assert.deepEqual(r.performance.map((p) => p.conference), ["C8", "C9"]);
+  assert.deepEqual(r.field.filter((t) => t.via.kind === "champions").map((t) => t.teamId).sort(), [team(8, 1), team(9, 1)]);
+  assert.equal(r.field.length, 24);
+  assert.equal(new Set(r.field.map((t) => t.teamId)).size, 24);
+});
+
+test("24-team: postseason wins don't count toward this season's Performance Spots", () => {
+  const data = fixture24();
+  data.games.push(g(2021, 2, team(9, 2), team(1, 2), { post: 1 }), g(2021, 2, team(9, 3), team(1, 3), { post: 1 }));
+  const r = computePlayoff(data, 2021, FORMAT_24, SCORING);
+  assert.deepEqual(r.performance.map((p) => p.conference), ["C1", "C2"]);
 });
 
 test("24-team: an independent displacing #7 sends #7's champion into the Champions Path pool", () => {

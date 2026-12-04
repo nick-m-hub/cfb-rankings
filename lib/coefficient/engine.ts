@@ -12,6 +12,8 @@
 //   are computed in order. Seasons with no earlier data have no ranking and so no upset bonus.
 // - Seasons a team played as an independent are scaled to a typical team's non-conference games, both in the
 //   independent's own coefficient and when the team later joins a conference.
+// - Performance Spots: 12-team by the last counted season's score; 24-team by this season's regular-season
+//   non-conference points per member (FBS wins + upset bonus), decided on the field.
 // - Independents (no ranking) earn the upset bonus for beating any ranked conference's team; nobody earns it
 //   for beating an independent.
 
@@ -88,6 +90,11 @@ export interface ConferenceRow {
   /** Bids after the Performance Spot and any independent's take. */
   bids: number;
   performanceSpot: boolean;
+  /**
+   * This season's regular-season non-conference points per member. Only set when the format's Performance Spots
+   * use the current season.
+   */
+  seasonScore?: number;
   /** True when the best independent took this conference's bid. */
   lostToIndependent: boolean;
   champion: number | null;
@@ -125,7 +132,7 @@ export interface PlayoffResult {
   format: FormatId;
   /** Number of bye seeds (seeds 1..byes). */
   byes: number;
-  /** Conferences that won Performance Spots, best Y-1 season score first. */
+  /** Conferences that won Performance Spots, best score first (last counted season or this season, by format). */
   performance: { conference: string; score: number }[];
   /** The independent that beat the last bid conference, if any. */
   independentIn: number | null;
@@ -547,33 +554,52 @@ export function computePlayoff(
     bids.set(lastBid, bids.get(lastBid)! - 1);
   }
 
-  // Performance Spots: one each to the conferences with the best single-season scores last season (season Y
-  // membership). "Last season" is the newest counted season: Y-1, or 2019 for 2021 since 2020 is excluded. Each
-  // conference has one score per season, so no conference gets two; ties go to the better rank.
+  // Performance Spots: one each to the conferences with the best single-season scores. Each conference has one
+  // score, so no conference gets two; ties go to the better rank (`ranked` order, stable sort).
+  // - lastSeason: the newest counted season (season Y membership): Y-1, or 2019 for 2021 since 2020 is excluded.
+  // - currentSeason: this season's regular-season non-conference points per member (bowls and the CFP come after
+  //   the field is set), so the spots are decided on the field and move week to week while the season runs.
   const performance: PlayoffResult["performance"] = [];
-  const lastCounted = coef.window[coef.window.length - 1];
-  if (lastCounted !== undefined) {
-    const lastSeason = ranked
-      .map((c) => ({ conference: c, score: coef.conf.get(c)!.seasons.find((r) => r.season === lastCounted)!.score }))
-      .sort((a, b) => b.score - a.score);
-    for (const p of lastSeason.slice(0, format.performanceSpots)) {
-      performance.push(p);
-      bids.set(p.conference, bids.get(p.conference)! + 1);
+  let seasonScores: Map<string, number> | null = null;
+  let candidates: PlayoffResult["performance"] = [];
+  if (format.performanceBasis === "currentSeason") {
+    const pts = scoreSeason(regular, m, coef.ranks, scoring.points);
+    seasonScores = new Map(
+      ranked.map((c) => {
+        const ids = m.members.get(c)!;
+        return [c, ids.reduce((sum, id) => sum + (pts.get(id)?.points ?? 0), 0) / ids.length];
+      }),
+    );
+    candidates = ranked.map((c) => ({ conference: c, score: seasonScores!.get(c)! }));
+  } else {
+    const lastCounted = coef.window[coef.window.length - 1];
+    if (lastCounted !== undefined) {
+      candidates = ranked.map((c) => ({ conference: c, score: coef.conf.get(c)!.seasons.find((r) => r.season === lastCounted)!.score }));
     }
+  }
+  for (const p of candidates.sort((a, b) => b.score - a.score).slice(0, format.performanceSpots)) {
+    performance.push(p);
+    bids.set(p.conference, bids.get(p.conference)! + 1);
   }
 
   // Conference picks: champion first, then standings.
   type Pick = { teamId: number; conference: string | null; via: Via; champion: boolean; finish: number | null; groupCoef: number };
   const picks: Pick[] = [];
+  // Rank bids left after any independent's take; a conference with none sends its champion to the Champions Path.
+  const baseBids = (c: string) => rankBids(c) - (c === lastBid && independentIn !== null ? 1 : 0);
+  const keepsChampion = (c: string) => format.bidlessPerformanceToRunnerUp && baseBids(c) <= 0;
   for (const c of ranked) {
     const n = bids.get(c)!;
     const st = byConf.get(c);
     if (!st || n <= 0) continue;
-    const base = rankBids(c) - (c === lastBid && independentIn !== null ? 1 : 0);
-    st.order.slice(0, n).forEach((r, i) => {
+    const base = baseBids(c);
+    // A bid-less conference's Performance Spot goes to its runner-up when its champion stays in the Champions Path.
+    const skip = keepsChampion(c) ? 1 : 0;
+    st.order.slice(skip, skip + n).forEach((r, i) => {
       // Bids beyond the conference's rank bids are its Performance Spot.
       const via: Via = i >= base ? { kind: "performance" } : { kind: "conference", rank: coef.ranks.get(c)! };
-      picks.push({ teamId: r.teamId, conference: c, via, champion: i === 0, finish: i + 1, groupCoef: coefOf(c) });
+      const finish = skip + i + 1;
+      picks.push({ teamId: r.teamId, conference: c, via, champion: finish === 1, finish, groupCoef: coefOf(c) });
     });
   }
   if (independentIn !== null) {
@@ -583,7 +609,7 @@ export function computePlayoff(
   // Champions Path: champions of bid-less conferences, by record then coefficient. The top spots go in; with a
   // play-in, the last spot is a game between the next two (the higher ranked is the presumed winner).
   const championsPath = ranked
-    .filter((c) => (bids.get(c) ?? 0) <= 0 && byConf.has(c))
+    .filter((c) => ((bids.get(c) ?? 0) <= 0 || keepsChampion(c)) && byConf.has(c))
     .map((c) => ({ ...byConf.get(c)!.order[0], conference: c }))
     .sort((a, b) => pct(b.wins, b.losses) - pct(a.wins, a.losses) || coefOf(b.conference) - coefOf(a.conference));
   const spots = format.championsPathSpots;
@@ -637,6 +663,7 @@ export function computePlayoff(
       members: m.members.get(c)!.length,
       bids: Math.max(0, bids.get(c)!),
       performanceSpot: performance.some((p) => p.conference === c),
+      ...(seasonScores ? { seasonScore: seasonScores.get(c)! } : {}),
       lostToIndependent: c === lastBid && independentIn !== null,
       champion: st?.champion ?? null,
       championBy: st?.by ?? null,

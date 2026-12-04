@@ -178,6 +178,7 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
   const leftOut = result.actual.filter((id) => !fieldIds.has(id));
   const bySeed = new Map(result.field.map((t) => [t.seed, t]));
   const lastCounted = result.window[result.window.length - 1];
+  const currentBasis = format.performanceBasis === "currentSeason";
   const skipped = SCORING_CONFIG.excludedSeasons.filter((s) => s > result.window[0] && s < season);
   const byes = result.field.filter((t) => t.seed <= result.byes);
   // Champions Path teams in the field, and the rest of the pool (the play-in loser is shown in the play-in).
@@ -325,7 +326,10 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
           <ul className="list-disc space-y-1 pl-5 text-muted">
             <li>
               The top seven conferences by coefficient get {format.bidsByRank.join(", ")} bids. Two Performance Spots add one bid each for the two
-              conferences with the best scores last season.
+              conferences with the best non-conference results this season: regular-season coefficient points per member ({DEFAULT_POINTS.fbsWin}{" "}
+              per FBS win, +{DEFAULT_POINTS.upsetBonus} for beating a higher-ranked conference). They&apos;re won on the field, so they can change
+              week to week{data.inProgress ? ` (projected from games through week ${data.throughWeek})` : ""}; see the &ldquo;{season} so far&rdquo; column below. A conference without a bid that wins one sends its runner-up, and its
+              champion still competes in the Champions Path.
             </li>
             <li>
               The best independent gets in only by beating the #{format.bidsByRank.length} conference&apos;s coefficient, and then takes that
@@ -364,6 +368,11 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
                   </th>
                 ))}
                 <th className="px-3 py-2 text-right font-medium">Coefficient</th>
+                {currentBasis && (
+                  <th className="px-3 py-2 text-right font-medium whitespace-nowrap" title="Regular-season non-conference points per member, for the Performance Spots">
+                    {season} so far
+                  </th>
+                )}
                 <th className="px-3 py-2 text-right font-medium">Bids</th>
                 <th className="px-3 py-2 font-medium">Champion</th>
               </tr>
@@ -382,12 +391,17 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
                   {c.seasons.map((s) => (
                     <td
                       key={s.season}
-                      className={`px-2 py-2 text-right tabular-nums ${c.performanceSpot && s.season === lastCounted ? "font-semibold text-accent" : "text-muted"}`}
+                      className={`px-2 py-2 text-right tabular-nums ${c.performanceSpot && !currentBasis && s.season === lastCounted ? "font-semibold text-accent" : "text-muted"}`}
                     >
                       {s.score.toFixed(2)}
                     </td>
                   ))}
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">{c.coefficient.toFixed(2)}</td>
+                  {currentBasis && (
+                    <td className={`px-3 py-2 text-right tabular-nums ${c.performanceSpot ? "font-semibold text-accent" : "text-muted"}`}>
+                      {c.seasonScore?.toFixed(2) ?? "–"}
+                    </td>
+                  )}
                   <td className="px-3 py-2 text-right tabular-nums">{c.bids || "–"}</td>
                   <td className="px-3 py-2">
                     {c.champion !== null && (
@@ -415,6 +429,7 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
                     </td>
                   ))}
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">{i.coefficient.toFixed(2)}</td>
+                  {currentBasis && <td className="px-3 py-2" />}
                   <td className="px-3 py-2 text-right tabular-nums">{i.qualifies ? 1 : "–"}</td>
                   <td className="px-3 py-2" />
                 </tr>
@@ -473,7 +488,7 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
           <li>
             A season&apos;s coefficient sums the five seasons before it, so every bid is known before kickoff. 2020 doesn&apos;t count: COVID
             cut many schedules to conference games only, so each window reaches back one season further instead (2025 uses 2019 and
-            2021–2024), and 2021&apos;s Performance Spot goes by 2019.
+            2021–2024), and the 12-team format&apos;s 2021 Performance Spot goes by 2019.
           </li>
           <li>
             Realigned teams bring their history to their new conference. Seasons a team spent as an independent (or in a conference

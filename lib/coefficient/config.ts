@@ -45,8 +45,20 @@ export interface FormatConfig {
   size: number;
   /** Bids by conference coefficient rank (index 0 = rank 1). The best independent challenges the last of these. */
   bidsByRank: number[];
-  /** Extra bids, one each, to this many conferences with the best single-season scores in the last counted season. */
+  /** Extra bids, one each, to this many conferences with the best single-season scores (see `performanceBasis`). */
   performanceSpots: number;
+  /**
+   * Which season's score decides the Performance Spots. "lastSeason": the newest counted season's full score.
+   * "currentSeason": this season's regular-season non-conference points per member (FBS wins + upset bonus), so
+   * the spots are won on the field (Nick, 2026-12-04, 24-team format).
+   */
+  performanceBasis: "lastSeason" | "currentSeason";
+  /**
+   * When a conference with no rank bid wins a Performance Spot: true sends its runner-up through the spot and keeps
+   * its champion in the Champions Path (Nick, 2026-12-04, 24-team), so the spot is a real extra bid and the pool
+   * never shrinks; false sends the champion through the spot.
+   */
+  bidlessPerformanceToRunnerUp: boolean;
   /** Spots for champions of conferences without a bid. */
   championsPathSpots: number;
   /** With a play-in, the last Champions Path spot is a game between the top remaining two (higher ranked presumed). */
@@ -79,6 +91,8 @@ export const FORMAT_12: FormatConfig = {
   size: 12,
   bidsByRank: [3, 3, 2, 1, 1],
   performanceSpots: 1,
+  performanceBasis: "lastSeason",
+  bidlessPerformanceToRunnerUp: false,
   championsPathSpots: 1,
   championsPathPlayIn: true,
   byeSlots: champions([1, 2, 3, 4]),
@@ -89,6 +103,8 @@ export const FORMAT_24: FormatConfig = {
   size: 24,
   bidsByRank: [5, 5, 3, 3, 2, 1, 1],
   performanceSpots: 2,
+  performanceBasis: "currentSeason",
+  bidlessPerformanceToRunnerUp: true,
   championsPathSpots: 2,
   championsPathPlayIn: false,
   byeSlots: [...champions([1, 2, 3, 4, 5]), ...runnersUp([1, 2, 3])],
