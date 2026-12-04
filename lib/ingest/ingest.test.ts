@@ -56,6 +56,10 @@ test("game rows use stored weeks and db ids", () => {
   const rows = buildGameRows([game(10, 1, 2, "postseason")], wm, new Map([[1, 100], [2, 200]]));
   assert.equal(rows[0].week, 2);
   assert.equal(rows[0].home_team_id, 100);
+  assert.equal(rows[0].cfp_round, null);
+  assert.equal(rows[0].postseason, true);
+  const cfp = buildGameRows([{ ...game(11, 1, 2, "postseason"), playoff: { round: "semifinal" } }], wm, new Map([[1, 100], [2, 200]]));
+  assert.equal(cfp[0].cfp_round, "semifinal");
 });
 
 test("rating rows: season values repeat per week; nulls, unknown and non-FBS teams dropped", () => {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { StatsTable, type StatsRow } from "@/components/StatsTable";
 import { PageHeader } from "@/components/ui";
@@ -41,7 +42,12 @@ async function StatsContent() {
   return (
     <>
       <p className="-mt-4 mb-4 text-sm text-muted">
-        {data.season} season through week {data.week}. Click a column header to sort; click again to reverse.
+        {data.season} season through week {data.week}. Click a column header to sort; click again to reverse. What if
+        conferences earned playoff bids instead? Try the{" "}
+        <Link href="/coefficient" className="underline">
+          Coefficient Playoff
+        </Link>
+        .
       </p>
       <StatsTable rows={rows} />
     </>
