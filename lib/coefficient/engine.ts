@@ -10,6 +10,8 @@
 //   conferences under 8 FBS members are independents. A season score is members' points / member count.
 // - "Higher coefficient rank entering that season" uses that season's own coefficient ranking, so seasons
 //   are computed in order. Seasons with no earlier data have no ranking and so no upset bonus.
+// - Seasons a team played as an independent are scaled to a typical team's non-conference games, both in the
+//   independent's own coefficient and when the team later joins a conference.
 // - Independents (no ranking) earn the upset bonus for beating any ranked conference's team; nobody earns it
 //   for beating an independent.
 
@@ -277,13 +279,30 @@ export function windowSeasons(season: number, available: ReadonlySet<number>, wi
   return out;
 }
 
+/** A team's points scaled to a typical conference team's number of non-conference games. */
+function scaledPoints(h: SeasonScore, id: number): number {
+  const b = h.points.get(id);
+  return b && b.ncGames > 0 ? (b.points * h.typicalNc) / b.ncGames : 0;
+}
+
+/**
+ * What a team's season adds to a conference total. A season played as an independent (or in a conference under
+ * the minimum size) is scaled like an independent's own coefficient, so a full non-conference schedule doesn't
+ * outweigh conference teams' 3-4 non-conference games (Nick, 2026-12-03: Washington State and Oregon State's
+ * 2024-25 seasons in a two-team Pac-12 had lifted the 2026 Pac-12 above the ACC and Big 12).
+ */
+function teamSeasonPoints(h: SeasonScore, id: number): number {
+  if (h.m.conf.get(id) === null) return scaledPoints(h, id);
+  return h.points.get(id)?.points ?? 0;
+}
+
 function coefficientsFor(season: number, m: Membership, history: ReadonlyMap<number, SeasonScore>, config: ScoringConfig): Coefficients {
   const seasons = history.size ? windowSeasons(season, new Set(history.keys()), config.window, config.excludedSeasons) : [];
   const conf = new Map<string, { coefficient: number; seasons: { season: number; score: number }[] }>();
   for (const [c, ids] of m.members) {
     const rows = seasons.map((s) => {
-      const pts = history.get(s)!.points;
-      const total = ids.reduce((sum, id) => sum + (pts.get(id)?.points ?? 0), 0);
+      const h = history.get(s)!;
+      const total = ids.reduce((sum, id) => sum + teamSeasonPoints(h, id), 0);
       return { season: s, score: total / ids.length };
     });
     conf.set(c, { coefficient: rows.reduce((a, r) => a + r.score, 0), seasons: rows });
@@ -298,10 +317,7 @@ function coefficientsFor(season: number, m: Membership, history: ReadonlyMap<num
   for (const id of m.independents) {
     const rows = seasons.map((s) => {
       const h = history.get(s)!;
-      const b = h.points.get(id);
-      const raw = b?.points ?? 0;
-      const scaled = b && b.ncGames > 0 ? (raw * h.typicalNc) / b.ncGames : 0;
-      return { season: s, raw, scaled };
+      return { season: s, raw: h.points.get(id)?.points ?? 0, scaled: scaledPoints(h, id) };
     });
     independents.set(id, { coefficient: rows.reduce((a, r) => a + r.scaled, 0), seasons: rows });
   }

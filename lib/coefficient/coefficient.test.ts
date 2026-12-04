@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { FORMAT_12, FORMAT_24, SCORING_CONFIG, type ScoringConfig } from "./config";
 import golden12 from "./fixtures/golden-12.json";
 import { CONFS, IND, fixture, team } from "./test-fixture";
-import { computePlayoff, windowSeasons, fixClashes, membership, scoreSeason, standings, titleGames, type CGame } from "./engine";
+import { buildHistory, computePlayoff, windowSeasons, fixClashes, membership, scoreSeason, standings, titleGames, type CGame } from "./engine";
 
 const g = (s: number, w: number, winner: number, loser: number, extra: Partial<CGame> = {}): CGame => ({ s, w, h: winner, a: loser, hp: 30, ap: 10, ...extra });
 
@@ -57,6 +57,18 @@ test("conferences under the minimum size are independents, so former mates score
   assert.deepEqual(m.independents, [1, 2, 3]);
   const pts = scoreSeason([g(2024, 1, 1, 2)], m, new Map());
   assert.equal(pts.get(1)!.points, 2);
+});
+
+test("a season played as an independent stays scaled after the team joins a conference", () => {
+  const data = fixture();
+  // IND joins C7 for 2021. In 2020 it had 2 points from 3 non-conference games; typical is 2, so it brings 1.33.
+  data.fbs[2021] = data.fbs[2021].map(([id, c]) => [id, id === IND ? "C7" : c] as [number, string | null]);
+  const { coefs } = buildHistory(data, 2021, SCORING);
+  const c7 = coefs.get(2021)!.conf.get("C7")!;
+  assert.equal(c7.seasons[0].season, 2020);
+  assert.ok(Math.abs(c7.seasons[0].score - 4 / 3 / 5) < 1e-9, `C7 2020 score ${c7.seasons[0].score}`);
+  // Conference teams' seasons are not scaled: C1's 12 points over 4 teams.
+  assert.equal(coefs.get(2021)!.conf.get("C1")!.seasons[0].score, 3);
 });
 
 // ---------------------------------------------------------------------------------------------
