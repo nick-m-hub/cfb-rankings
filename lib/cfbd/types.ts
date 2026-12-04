@@ -74,6 +74,8 @@ export interface CfbdGame {
   /** Chance each side "deserved" to win given the play-by-play. Absent/null for unplayed games. */
   homePostgameWinProbability?: number | null;
   awayPostgameWinProbability?: number | null;
+  /** Set only on College Football Playoff games. */
+  playoff?: { round: string } | null;
 }
 
 export interface PollRank {

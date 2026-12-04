@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/rankings", label: "Rankings" },
   { href: "/stats", label: "Team stats" },
   { href: "/blind", label: "Blind ranking" },
+  { href: "/coefficient", label: "Coefficient Playoff" },
   { href: "/methodology", label: "Methodology" },
 ];
 

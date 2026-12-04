@@ -23,6 +23,9 @@ export interface GameRow {
   completed: boolean;
   home_postgame_wp: number | null;
   away_postgame_wp: number | null;
+  postseason: boolean;
+  /** CFBD `playoff.round` for CFP games ('first_round' … 'championship'), else null. */
+  cfp_round: string | null;
 }
 
 export interface RatingRow {
@@ -95,6 +98,8 @@ export function buildGameRows(
       completed: g.completed,
       home_postgame_wp: g.homePostgameWinProbability ?? null,
       away_postgame_wp: g.awayPostgameWinProbability ?? null,
+      postseason: g.seasonType === "postseason",
+      cfp_round: g.playoff?.round ?? null,
     });
   }
   return [...rows.values()];

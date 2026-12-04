@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Card, PageHeader } from "@/components/ui";
 import { getLastUpdated } from "@/lib/rankings/data";
 
@@ -155,6 +156,18 @@ export default async function Methodology() {
         Q4). Opponents are rated without any of the team&apos;s own games (as for schedule strength on the stats page), so blowing a team
         out can&apos;t drop it a quadrant and make the win look worse. Tied games count in no quadrant.
         The voter model uses two quadrant stats: Q1 wins and Q3/Q4 losses.
+      </p>
+
+      <h2>Coefficient Playoff</h2>
+      <p>
+        The <Link href="/coefficient">Coefficient Playoff</Link> is a what-if, separate from the rankings: no
+        committee, and conferences earn 12-team playoff bids from a five-season coefficient built from their teams&apos;
+        non-conference wins, bowl wins and CFP results, like European soccer&apos;s Champions League places. It uses only
+        game results, not our models. 2020 is left out of every coefficient (COVID cut many schedules to conference
+        games only); windows reach back one more season instead. Conference title games aren&apos;t flagged in our data source, so we identify them
+        as the conference game played after both teams had finished a full conference schedule. In 2020 the shortened
+        schedules make that impossible, so 2020 champions are the best conference records. The full rules are on that
+        page.
       </p>
 
       <h2>Fine print</h2>

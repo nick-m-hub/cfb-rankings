@@ -1,0 +1,721 @@
+{
+ "season": 2021,
+ "window": [
+  2020
+ ],
+ "conferences": [
+  {
+   "conference": "C1",
+   "rank": 1,
+   "coefficient": 3,
+   "seasons": [
+    {
+     "season": 2020,
+     "score": 3
+    }
+   ],
+   "members": 4,
+   "bids": 4,
+   "performanceSpot": true,
+   "lostToIndependent": false,
+   "champion": 11,
+   "championBy": "record"
+  },
+  {
+   "conference": "C2",
+   "rank": 2,
+   "coefficient": 2.5,
+   "seasons": [
+    {
+     "season": 2020,
+     "score": 2.5
+    }
+   ],
+   "members": 4,
+   "bids": 3,
+   "performanceSpot": false,
+   "lostToIndependent": false,
+   "champion": 21,
+   "championBy": "record"
+  },
+  {
+   "conference": "C3",
+   "rank": 3,
+   "coefficient": 2,
+   "seasons": [
+    {
+     "season": 2020,
+     "score": 2
+    }
+   ],
+   "members": 4,
+   "bids": 2,
+   "performanceSpot": false,
+   "lostToIndependent": false,
+   "champion": 31,
+   "championBy": "record"
+  },
+  {
+   "conference": "C4",
+   "rank": 4,
+   "coefficient": 1.5,
+   "seasons": [
+    {
+     "season": 2020,
+     "score": 1.5
+    }
+   ],
+   "members": 4,
+   "bids": 1,
+   "performanceSpot": false,
+   "lostToIndependent": false,
+   "champion": 41,
+   "championBy": "record"
+  },
+  {
+   "conference": "C5",
+   "rank": 5,
+   "coefficient": 1,
+   "seasons": [
+    {
+     "season": 2020,
+     "score": 1
+    }
+   ],
+   "members": 4,
+   "bids": 0,
+   "performanceSpot": false,
+   "lostToIndependent": true,
+   "champion": 51,
+   "championBy": "record"
+  },
+  {
+   "conference": "C6",
+   "rank": 6,
+   "coefficient": 0.5,
+   "seasons": [
+    {
+     "season": 2020,
+     "score": 0.5
+    }
+   ],
+   "members": 4,
+   "bids": 0,
+   "performanceSpot": false,
+   "lostToIndependent": false,
+   "champion": 61,
+   "championBy": "record"
+  },
+  {
+   "conference": "C7",
+   "rank": 7,
+   "coefficient": 0,
+   "seasons": [
+    {
+     "season": 2020,
+     "score": 0
+    }
+   ],
+   "members": 4,
+   "bids": 0,
+   "performanceSpot": false,
+   "lostToIndependent": false,
+   "champion": 71,
+   "championBy": "record"
+  }
+ ],
+ "independents": [
+  {
+   "teamId": 90,
+   "coefficient": 1.3333333333333333,
+   "seasons": [
+    {
+     "season": 2020,
+     "raw": 2,
+     "scaled": 1.3333333333333333
+    }
+   ],
+   "qualifies": true
+  }
+ ],
+ "performance": {
+  "conference": "C1",
+  "score": 3
+ },
+ "independentIn": 90,
+ "field": [
+  {
+   "teamId": 11,
+   "seed": 1,
+   "conference": "C1",
+   "via": {
+    "kind": "conference",
+    "rank": 1
+   },
+   "champion": true,
+   "finish": 1,
+   "wins": 3,
+   "losses": 0,
+   "confWins": 3,
+   "confLosses": 0
+  },
+  {
+   "teamId": 21,
+   "seed": 2,
+   "conference": "C2",
+   "via": {
+    "kind": "conference",
+    "rank": 2
+   },
+   "champion": true,
+   "finish": 1,
+   "wins": 3,
+   "losses": 0,
+   "confWins": 3,
+   "confLosses": 0
+  },
+  {
+   "teamId": 31,
+   "seed": 3,
+   "conference": "C3",
+   "via": {
+    "kind": "conference",
+    "rank": 3
+   },
+   "champion": true,
+   "finish": 1,
+   "wins": 3,
+   "losses": 0,
+   "confWins": 3,
+   "confLosses": 0
+  },
+  {
+   "teamId": 41,
+   "seed": 4,
+   "conference": "C4",
+   "via": {
+    "kind": "conference",
+    "rank": 4
+   },
+   "champion": true,
+   "finish": 1,
+   "wins": 3,
+   "losses": 0,
+   "confWins": 3,
+   "confLosses": 0
+  },
+  {
+   "teamId": 12,
+   "seed": 5,
+   "conference": "C1",
+   "via": {
+    "kind": "conference",
+    "rank": 1
+   },
+   "champion": false,
+   "finish": 2,
+   "wins": 2,
+   "losses": 1,
+   "confWins": 2,
+   "confLosses": 1
+  },
+  {
+   "teamId": 13,
+   "seed": 6,
+   "conference": "C1",
+   "via": {
+    "kind": "conference",
+    "rank": 1
+   },
+   "champion": false,
+   "finish": 3,
+   "wins": 1,
+   "losses": 2,
+   "confWins": 1,
+   "confLosses": 2
+  },
+  {
+   "teamId": 14,
+   "seed": 7,
+   "conference": "C1",
+   "via": {
+    "kind": "performance"
+   },
+   "champion": false,
+   "finish": 4,
+   "wins": 0,
+   "losses": 3,
+   "confWins": 0,
+   "confLosses": 3
+  },
+  {
+   "teamId": 22,
+   "seed": 8,
+   "conference": "C2",
+   "via": {
+    "kind": "conference",
+    "rank": 2
+   },
+   "champion": false,
+   "finish": 2,
+   "wins": 2,
+   "losses": 1,
+   "confWins": 2,
+   "confLosses": 1
+  },
+  {
+   "teamId": 32,
+   "seed": 9,
+   "conference": "C3",
+   "via": {
+    "kind": "conference",
+    "rank": 3
+   },
+   "champion": false,
+   "finish": 2,
+   "wins": 2,
+   "losses": 1,
+   "confWins": 2,
+   "confLosses": 1
+  },
+  {
+   "teamId": 23,
+   "seed": 10,
+   "conference": "C2",
+   "via": {
+    "kind": "conference",
+    "rank": 2
+   },
+   "champion": false,
+   "finish": 3,
+   "wins": 1,
+   "losses": 2,
+   "confWins": 1,
+   "confLosses": 2
+  },
+  {
+   "teamId": 90,
+   "seed": 11,
+   "conference": null,
+   "via": {
+    "kind": "independent"
+   },
+   "champion": false,
+   "finish": null,
+   "wins": 0,
+   "losses": 0,
+   "confWins": 0,
+   "confLosses": 0
+  },
+  {
+   "teamId": 71,
+   "seed": 12,
+   "conference": "C7",
+   "via": {
+    "kind": "champions"
+   },
+   "champion": true,
+   "finish": 1,
+   "wins": 4,
+   "losses": 0,
+   "confWins": 3,
+   "confLosses": 0
+  }
+ ],
+ "firstRound": [
+  [
+   {
+    "teamId": 12,
+    "seed": 5,
+    "conference": "C1",
+    "via": {
+     "kind": "conference",
+     "rank": 1
+    },
+    "champion": false,
+    "finish": 2,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 71,
+    "seed": 12,
+    "conference": "C7",
+    "via": {
+     "kind": "champions"
+    },
+    "champion": true,
+    "finish": 1,
+    "wins": 4,
+    "losses": 0,
+    "confWins": 3,
+    "confLosses": 0
+   }
+  ],
+  [
+   {
+    "teamId": 13,
+    "seed": 6,
+    "conference": "C1",
+    "via": {
+     "kind": "conference",
+     "rank": 1
+    },
+    "champion": false,
+    "finish": 3,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 90,
+    "seed": 11,
+    "conference": null,
+    "via": {
+     "kind": "independent"
+    },
+    "champion": false,
+    "finish": null,
+    "wins": 0,
+    "losses": 0,
+    "confWins": 0,
+    "confLosses": 0
+   }
+  ],
+  [
+   {
+    "teamId": 14,
+    "seed": 7,
+    "conference": "C1",
+    "via": {
+     "kind": "performance"
+    },
+    "champion": false,
+    "finish": 4,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   },
+   {
+    "teamId": 23,
+    "seed": 10,
+    "conference": "C2",
+    "via": {
+     "kind": "conference",
+     "rank": 2
+    },
+    "champion": false,
+    "finish": 3,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   }
+  ],
+  [
+   {
+    "teamId": 22,
+    "seed": 8,
+    "conference": "C2",
+    "via": {
+     "kind": "conference",
+     "rank": 2
+    },
+    "champion": false,
+    "finish": 2,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 32,
+    "seed": 9,
+    "conference": "C3",
+    "via": {
+     "kind": "conference",
+     "rank": 3
+    },
+    "champion": false,
+    "finish": 2,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   }
+  ]
+ ],
+ "swaps": [
+  {
+   "pair": [
+    8,
+    9
+   ],
+   "swapped": [
+    9,
+    10
+   ]
+  }
+ ],
+ "playIn": {
+  "a": {
+   "teamId": 71,
+   "wins": 4,
+   "losses": 0,
+   "confWins": 3,
+   "confLosses": 0,
+   "conference": "C7"
+  },
+  "b": {
+   "teamId": 51,
+   "wins": 3,
+   "losses": 1,
+   "confWins": 3,
+   "confLosses": 0,
+   "conference": "C5"
+  }
+ },
+ "championsPath": [
+  {
+   "teamId": 71,
+   "wins": 4,
+   "losses": 0,
+   "confWins": 3,
+   "confLosses": 0,
+   "conference": "C7"
+  },
+  {
+   "teamId": 51,
+   "wins": 3,
+   "losses": 1,
+   "confWins": 3,
+   "confLosses": 0,
+   "conference": "C5"
+  },
+  {
+   "teamId": 61,
+   "wins": 3,
+   "losses": 1,
+   "confWins": 3,
+   "confLosses": 0,
+   "conference": "C6"
+  }
+ ],
+ "standings": {
+  "C1": [
+   {
+    "teamId": 11,
+    "wins": 3,
+    "losses": 0,
+    "confWins": 3,
+    "confLosses": 0
+   },
+   {
+    "teamId": 12,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 13,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 14,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   }
+  ],
+  "C2": [
+   {
+    "teamId": 21,
+    "wins": 3,
+    "losses": 0,
+    "confWins": 3,
+    "confLosses": 0
+   },
+   {
+    "teamId": 22,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 23,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 24,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   }
+  ],
+  "C3": [
+   {
+    "teamId": 31,
+    "wins": 3,
+    "losses": 0,
+    "confWins": 3,
+    "confLosses": 0
+   },
+   {
+    "teamId": 32,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 33,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 34,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   }
+  ],
+  "C4": [
+   {
+    "teamId": 41,
+    "wins": 3,
+    "losses": 0,
+    "confWins": 3,
+    "confLosses": 0
+   },
+   {
+    "teamId": 42,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 43,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 44,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   }
+  ],
+  "C5": [
+   {
+    "teamId": 51,
+    "wins": 3,
+    "losses": 1,
+    "confWins": 3,
+    "confLosses": 0
+   },
+   {
+    "teamId": 52,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 53,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 54,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   }
+  ],
+  "C6": [
+   {
+    "teamId": 61,
+    "wins": 3,
+    "losses": 1,
+    "confWins": 3,
+    "confLosses": 0
+   },
+   {
+    "teamId": 62,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 63,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 64,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   }
+  ],
+  "C7": [
+   {
+    "teamId": 71,
+    "wins": 4,
+    "losses": 0,
+    "confWins": 3,
+    "confLosses": 0
+   },
+   {
+    "teamId": 72,
+    "wins": 2,
+    "losses": 1,
+    "confWins": 2,
+    "confLosses": 1
+   },
+   {
+    "teamId": 73,
+    "wins": 1,
+    "losses": 2,
+    "confWins": 1,
+    "confLosses": 2
+   },
+   {
+    "teamId": 74,
+    "wins": 0,
+    "losses": 3,
+    "confWins": 0,
+    "confLosses": 3
+   }
+  ]
+ },
+ "actual": []
+}
