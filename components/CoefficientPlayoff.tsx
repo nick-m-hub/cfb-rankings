@@ -421,7 +421,7 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
         </div>
         <p className="mt-2 text-xs text-muted">
           Independents (and conferences under {SCORING_CONFIG.minConferenceSize} members) have each season scaled to a typical conference
-          team&apos;s number of non-conference games. The best one gets in only by beating the #{format.bidsByRank.length}{" "}
+          team&apos;s number of non-conference games, and those seasons stay scaled when the team joins a conference. The best one gets in only by beating the #{format.bidsByRank.length}{" "}
           conference&apos;s coefficient, and takes that conference&apos;s bid. Top three shown.
         </p>
       </section>
@@ -471,6 +471,11 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
             A season&apos;s coefficient sums the five seasons before it, so every bid is known before kickoff. 2020 doesn&apos;t count: COVID
             cut many schedules to conference games only, so each window reaches back one season further instead (2025 uses 2019 and
             2021–2024), and 2021&apos;s Performance Spot goes by 2019.
+          </li>
+          <li>
+            Realigned teams bring their history to their new conference. Seasons a team spent as an independent (or in a conference
+            under {SCORING_CONFIG.minConferenceSize} members, like the two-team Pac-12 of 2024–25) are scaled to a typical team&apos;s
+            number of non-conference games first, so a full independent schedule doesn&apos;t outweigh a conference team&apos;s three or four games.
           </li>
           {formatId === "12" && (
             <>
