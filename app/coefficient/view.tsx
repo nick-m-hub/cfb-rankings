@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CoefficientPlayoff, CoefficientPlayoffFromUrl } from "@/components/CoefficientPlayoff";
 import { PageHeader } from "@/components/ui";
+import { DEFAULT_FORMAT } from "@/lib/coefficient/config";
 import { getCoefficientData, getCoefficientSeasons } from "@/lib/coefficient/data";
 
 export async function CoefficientView({ season }: { season?: number }) {
@@ -17,9 +18,9 @@ export async function CoefficientView({ season }: { season?: number }) {
         title={<>Coefficient Playoff <span className="text-muted">·</span> {s}</>}
         dek="A what-if: no committee. Conferences earn playoff bids from a five-season coefficient, the way European soccer leagues earn Champions League spots."
       />
-      {/* The format lives in `?format=24`, read on the client so season pages stay prerendered; the 12-team
-          default is the fallback. */}
-      <Suspense fallback={<CoefficientPlayoff data={data} seasons={seasons} format="12" />}>
+      {/* The format lives in `?format=12` (24 is the default), read on the client so season pages stay
+          prerendered; the default format is the fallback. */}
+      <Suspense fallback={<CoefficientPlayoff data={data} seasons={seasons} format={DEFAULT_FORMAT} />}>
         <CoefficientPlayoffFromUrl data={data} seasons={seasons} />
       </Suspense>
     </>

@@ -161,7 +161,7 @@ export default async function Methodology() {
       <h2>Coefficient Playoff</h2>
       <p>
         The <Link href="/coefficient">Coefficient Playoff</Link> is a what-if, separate from the rankings: no
-        committee, and conferences earn 12-team playoff bids from a five-season coefficient built from their teams&apos;
+        committee, and conferences earn bids to a 24-team playoff (or 12, with a toggle) from a five-season coefficient built from their teams&apos;
         non-conference wins, bowl wins and CFP results, like European soccer&apos;s Champions League places. It uses only
         game results, not our models. 2020 is left out of every coefficient (COVID cut many schedules to conference
         games only); windows reach back one more season instead. Seasons a team played as an independent are scaled to a

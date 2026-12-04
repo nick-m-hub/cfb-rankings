@@ -96,6 +96,12 @@ export const FORMAT_24: FormatConfig = {
 
 export const FORMATS: Record<FormatId, FormatConfig> = { "12": FORMAT_12, "24": FORMAT_24 };
 
+/** The page's format with no `?format=` (Nick, 2026-12-04: 24 teams; was 12). */
+export const DEFAULT_FORMAT: FormatId = "24";
+
+/** A `?format=` value as a format id; anything unrecognized means the default. */
+export const parseFormat = (v: string | null | undefined): FormatId => (v === "12" || v === "24" ? v : DEFAULT_FORMAT);
+
 /** How CFBD/team_seasons labels FBS independents. Teams with a null conference are independents too. */
 export const INDEPENDENT_LABEL = "FBS Independents";
 

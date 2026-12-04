@@ -11,6 +11,8 @@ import {
   type CoefficientPoints,
   type FormatConfig,
   type FormatId,
+  DEFAULT_FORMAT,
+  parseFormat,
 } from "@/lib/coefficient/config";
 import type { CoefficientData } from "@/lib/coefficient/data";
 import { computePlayoff, type FieldTeam, type Standing, type Via } from "@/lib/coefficient/engine";
@@ -149,9 +151,9 @@ function FormatToggle({ value, onChange }: { value: FormatId; onChange: (f: Form
   );
 }
 
-/** Reads `?format=24` from the URL. Render inside Suspense; the fallback should be the 12-team view. */
+/** Reads `?format=` from the URL. Render inside Suspense; the fallback should be the default format's view. */
 export function CoefficientPlayoffFromUrl(props: { data: CoefficientData; seasons: number[] }) {
-  const format: FormatId = useSearchParams().get("format") === "24" ? "24" : "12";
+  const format = parseFormat(useSearchParams().get("format"));
   return <CoefficientPlayoff {...props} format={format} />;
 }
 
@@ -159,7 +161,8 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
   const router = useRouter();
   const pathname = usePathname();
   const format = FORMATS[formatId];
-  const query = formatId === "24" ? "?format=24" : "";
+  const formatQuery = (f: FormatId) => (f === DEFAULT_FORMAT ? "" : `?format=${f}`);
+  const query = formatQuery(formatId);
   const [points, setPoints] = useState<CoefficientPoints>(DEFAULT_POINTS);
   const custom = POINT_LABELS.some(({ key }) => points[key] !== DEFAULT_POINTS[key]);
   const result = useMemo(
@@ -194,7 +197,7 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
         </Select>
         <FormatToggle
           value={formatId}
-          onChange={(f) => router.replace(f === "24" ? `${pathname}?format=24` : pathname, { scroll: false })}
+          onChange={(f) => router.replace(`${pathname}${formatQuery(f)}`, { scroll: false })}
         />
         <span className="text-sm text-muted">
           Coefficient from {result.window[0]}–{lastCounted}
