@@ -25,11 +25,11 @@ export async function GET(request: Request) {
 
   const now = new Date();
   const season = seasonForDate(now);
-  // No disk cache: serverless fs is read-only and in-season responses change weekly.
-  const cfbd = createCfbdClient({ apiKey: process.env.CFBD_API_KEY ?? "" });
-  const db = createAdminDb();
-
   try {
+    // Inside the try so a missing env var comes back as a readable JSON error, not a bare 500.
+    // No disk cache: serverless fs is read-only and in-season responses change weekly.
+    const cfbd = createCfbdClient({ apiKey: process.env.CFBD_API_KEY ?? "" });
+    const db = createAdminDb();
     const calendar = await cfbd.calendar(season);
     const week = currentStoredWeek(calendar, buildWeekMap(calendar), now);
     if (week === null) return Response.json({ skipped: "offseason", season });
