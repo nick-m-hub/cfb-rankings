@@ -317,7 +317,7 @@ function Details({ t }: { t: Row }) {
         {d ? (
           <ul className="space-y-1 leading-relaxed">
             <li>Resume score {signed(d.resume.score, 2)}</li>
-            <li>Top-12 odds {Math.round(d.resume.topOdds * 100)}% · likely rank {d.resume.rankRange[0]}–{d.resume.rankRange[1]}</li>
+            <li>Top-24 odds {Math.round(d.resume.topOdds * 100)}% · likely rank {d.resume.rankRange[0]}–{d.resume.rankRange[1]}</li>
             <li>
               Best win:{" "}
               {d.resume.bestWin ? `${d.resume.bestWin.score} ${site(d.resume.bestWin.site)} ${d.resume.bestWin.opponent}` : "none"}

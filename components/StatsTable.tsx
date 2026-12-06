@@ -16,7 +16,7 @@ export interface StatsRow {
   color?: string | null;
   wins: number;
   losses: number;
-  /** How often a top-12 FBS team would win this schedule (0 to 1); lower = harder. */
+  /** How often a top-24 FBS team would win this schedule (0 to 1); lower = harder. */
   sos: number | null;
   sosRank: number | null;
   margin: number;
@@ -100,7 +100,7 @@ const COLUMNS: Column[] = [
   {
     id: "sos",
     label: "Schedule",
-    hint: "Schedule strength rank (#1 hardest) and how often a top-12 FBS team would win these games",
+    hint: "Schedule strength rank (#1 hardest) and how often a top-24 FBS team would win these games",
     value: (r) => r.sosRank,
     firstDir: "asc",
     align: "right",

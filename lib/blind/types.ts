@@ -17,7 +17,7 @@ export interface BlindCard {
   /** Average scoring margin per game. */
   margin: number;
   /**
-   * How often a top-12 FBS team would win this team's games so far (0 to 1; lower = harder schedule),
+   * How often a top-24 FBS team would win this team's games so far (0 to 1; lower = harder schedule),
    * from leave-one-out best-team ratings. Null for weeks computed before it existed.
    */
   sos: number | null;

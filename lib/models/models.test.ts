@@ -101,7 +101,7 @@ test("offense + defense = rating", () => {
 });
 
 test("resume model reproduces the Python reference", () => {
-  const res = computeResume(fx.games, fbs, { sims: 0, leaveOneOut: false, fcsRidge: Infinity });
+  const res = computeResume(fx.games, fbs, { sims: 0, leaveOneOut: false, fcsRidge: Infinity, benchmarkRank: 12 });
   near(res.hfa, fx.expected.resumeHfa, 1e-6, "hfa");
   near(res.benchmarkRating, fx.expected.bench, 1e-6, "benchmark");
   for (const id of fx.fbs) near(res.teams.get(id)!.score, fx.expected.resume[id], 1e-6, fx.names[id]);
@@ -132,7 +132,7 @@ test("resume simulation: odds in [0,1], reproducible, leaders near certain", () 
     assert.ok(t.rankRange[0] <= t.rankRange[1]);
   }
   assert.ok(order[0].topOdds > 0.95, "No. 1 resume should be a near-lock");
-  assert.ok(order.at(-1)!.topOdds === 0, "last place never makes the top 12");
+  assert.ok(order.at(-1)!.topOdds === 0, "last place never makes the top 24");
 });
 
 const credit = (gameId: number, week: number, opponentId: number, pf: number, pa: number) => ({

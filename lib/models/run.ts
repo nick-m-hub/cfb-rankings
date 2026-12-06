@@ -165,7 +165,7 @@ export interface ModelDetails {
     defSuccessRateRank: number | null;
   };
   /**
-   * Schedule strength so far: how often a top-12 FBS team would win these games (lower = harder),
+   * Schedule strength so far: how often a top-24 FBS team would win these games (lower = harder),
    * from leave-one-out ratings (see sos.ts). Absent on weeks computed before it existed.
    */
   sos?: { winPct: number; rank: number };

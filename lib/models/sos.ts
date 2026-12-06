@@ -1,6 +1,6 @@
 // Strength of schedule from on-field results.
 //
-// For each team T we ask: how often would a playoff-cut team (the 12th-best FBS rating, the same benchmark
+// For each team T we ask: how often would a playoff-cut team (the 24th-best FBS rating, the same benchmark
 // as the resume model) win T's games? Each opponent is rated by
 // the best-team model's overall fit (opponent-adjusted margins, with a preseason prior that fades as
 // results come in), converted to a win chance for an average team, adjusted for who hosted. FCS
@@ -10,7 +10,7 @@
 // opponent's rating already contains the result against T (beat a team by 40 and it looks weak, which
 // makes your own schedule look easy). Lower average win chance = harder schedule.
 //
-// Why a top-12 benchmark rather than an average team: for an average team, a schedule of mid-pack opponents
+// Why a top-24 benchmark rather than an average team: for an average team, a schedule of mid-pack opponents
 // looks hard; for a contender it doesn't, and what separates schedules is how many strong teams are on
 // them. Using the resume model's benchmark keeps "schedule strength" and "most deserving" on one scale.
 
@@ -28,7 +28,7 @@ export const SOS_SD = 15.5;
 export interface SosOptions {
   /** Default true. False uses one shared fit (ratings include the result against each team). */
   leaveOneOut?: boolean;
-  /** Benchmark team: the Nth-best FBS rating in the fit (default: the resume model's, 12). */
+  /** Benchmark team: the Nth-best FBS rating in the fit (default: the resume model's, 24). */
   benchmarkRank?: number;
 }
 

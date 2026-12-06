@@ -30,8 +30,8 @@ export const RESUME_PARAMS: ResumeParams = {
   ridge: 1,
   /** Win-probability spread in points, calibrated by leave-one-out probit fit. */
   sigma: 11.4,
-  /** Benchmark = the Nth-best FBS rating (12 = the playoff cut line). */
-  benchmarkRank: 12,
+  /** Benchmark = the Nth-best FBS rating (24 = the playoff cut line; was 12 until 2026-12-06). */
+  benchmarkRank: 24,
   /** Simulations of rating uncertainty for top-N odds. */
   sims: 1000,
   seed: 7,

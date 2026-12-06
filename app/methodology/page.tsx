@@ -55,8 +55,8 @@ export default async function Methodology() {
           scoring margins capped at 21 points and a fitted home-field advantage.
         </li>
         <li>
-          For each game, we estimate the chance that a <strong>benchmark team</strong>, the 12th-best team in the
-          country (the playoff cut line), would have won it at the same site. Opponents are rated without the
+          For each game, we estimate the chance that a <strong>benchmark team</strong>, the 24th-best team in the
+          country (the cut line for a 24-team playoff), would have won it at the same site. Opponents are rated without the
           team&apos;s own games against them, so beating a team badly doesn&apos;t make that win look less impressive.
         </li>
         <li>
@@ -65,7 +65,7 @@ export default async function Methodology() {
         </li>
         <li>The resume score is the sum of a team&apos;s credits.</li>
         <li>
-          Top-12 odds and the likely rank range come from 1,000 simulations of the uncertainty in opponent ratings.
+          Top-24 odds and the likely rank range come from 1,000 simulations of the uncertainty in opponent ratings.
         </li>
       </ul>
 
@@ -98,7 +98,7 @@ export default async function Methodology() {
 
       <h2>Schedule strength</h2>
       <p>
-        Schedule strength is how often the benchmark team (the 12th-best team, the same one the resume model uses)
+        Schedule strength is how often the benchmark team (the 24th-best team, the same one the resume model uses)
         would win a team&apos;s games so far, at the same sites. Lower means harder. Opponents are rated by the
         best-team model without any of the team&apos;s own games. We judge schedules for a contender rather than an
         average team because what separates schedules for a playoff case is how many strong opponents are on them.
