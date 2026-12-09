@@ -196,14 +196,28 @@ export async function getWeekData(season: number, week: number): Promise<WeekDat
   return { season, week, teams, found: true };
 }
 
-/** Timestamp of the latest ingest, from ratings.retrieved_at. */
+/**
+ * Timestamp of the latest ingest, from ratings.retrieved_at. Only the newest season is searched: retrieved_at has no
+ * index, and sorting all of `ratings` (~160k rows) hit Supabase's statement timeout during a cold Vercel build
+ * (2026-12-08). The (season, week) index narrows it to one season. It's display-only, so a failure shows no date
+ * instead of failing the build.
+ */
 export async function getLastUpdated(): Promise<string | null> {
   "use cache";
   cacheLife("max");
   cacheTag(RANKINGS_TAG);
   const db = createAdminDb();
-  const { data, error } = await db.from("ratings").select("retrieved_at").order("retrieved_at", { ascending: false }).limit(1);
-  if (error) throw new Error(`ratings: ${error.message}`);
+  const latest = await db.from("ratings").select("season").order("season", { ascending: false }).limit(1);
+  const season = latest.data?.[0]?.season;
+  if (latest.error || season === undefined) {
+    console.error(`getLastUpdated: ${latest.error?.message ?? "no ratings"}`);
+    return null;
+  }
+  const { data, error } = await db.from("ratings").select("retrieved_at").eq("season", season).order("retrieved_at", { ascending: false }).limit(1);
+  if (error) {
+    console.error(`getLastUpdated: ${error.message}`);
+    return null;
+  }
   return data?.[0]?.retrieved_at ?? null;
 }
 
