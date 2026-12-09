@@ -42,8 +42,10 @@ export async function GET(request: Request) {
     revalidateTag(RANKINGS_TAG, { expire: 0 });
     revalidatePath("/rankings");
     revalidatePath("/rankings/[season]/[week]", "page");
-    revalidatePath("/coefficient");
-    revalidatePath("/coefficient/[season]", "page");
+    revalidatePath("/playoff-models/uefa");
+    revalidatePath("/playoff-models/uefa/[season]", "page");
+    revalidatePath("/playoff-models/ncaa-hockey");
+    revalidatePath("/playoff-models/ncaa-hockey/[season]/[week]", "page");
 
     console.log(`cron ingest ${season} w${week}: ${JSON.stringify({ ...counts, gaps: counts.gaps.length })}`);
     return Response.json({ season, week, counts, composite, networkCalls: cfbd.stats.networkCalls });

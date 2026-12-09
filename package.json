@@ -13,7 +13,8 @@
     "compute": "tsx --env-file=.env.local scripts/compute.ts",
     "sync-teams": "tsx --env-file=.env.local scripts/sync-teams.ts",
     "prior-fpi": "tsx --env-file=.env.local scripts/prior-fpi.ts",
-    "sync-logos": "tsx --env-file=.env.local scripts/sync-logos.ts"
+    "sync-logos": "tsx --env-file=.env.local scripts/sync-logos.ts",
+    "npi-field": "tsx --env-file=.env.local scripts/npi-field.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

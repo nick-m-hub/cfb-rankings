@@ -34,6 +34,7 @@ interface GameRow {
   away_points: number | null;
   postseason: boolean;
   cfp_round: string | null;
+  neutral_site: boolean;
 }
 
 async function paged<T>(label: string, query: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
@@ -51,7 +52,7 @@ const gamesFor = (db: Db, season: number) =>
   paged<GameRow>(`games ${season}`, (from, to) =>
     db
       .from("games")
-      .select("season, week, home_team_id, away_team_id, home_points, away_points, postseason, cfp_round")
+      .select("season, week, home_team_id, away_team_id, home_points, away_points, postseason, cfp_round, neutral_site")
       .eq("season", season)
       .eq("completed", true)
       .order("id")
@@ -59,7 +60,7 @@ const gamesFor = (db: Db, season: number) =>
   );
 
 /** Every season with stored games (ascending), FBS membership, and team info. */
-async function getBase() {
+export async function getBase() {
   "use cache";
   cacheLife("max");
   cacheTag(RANKINGS_TAG);
@@ -88,7 +89,7 @@ export async function getCoefficientSeasons(): Promise<number[]> {
 }
 
 /** Games for one season: completed, at least one FBS team. */
-async function getSeasonGames(season: number): Promise<CGame[]> {
+export async function getSeasonGames(season: number): Promise<CGame[]> {
   "use cache";
   cacheLife("max");
   cacheTag(RANKINGS_TAG);
@@ -102,6 +103,7 @@ async function getSeasonGames(season: number): Promise<CGame[]> {
     const g: CGame = { s: r.season, w: r.week, h: r.home_team_id, a: r.away_team_id, hp: r.home_points, ap: r.away_points };
     if (r.postseason) g.post = 1;
     if (r.cfp_round) g.cfp = r.cfp_round;
+    if (r.neutral_site) g.n = 1;
     out.push(g);
   }
   return out;

@@ -160,7 +160,7 @@ export default async function Methodology() {
 
       <h2>Coefficient Playoff</h2>
       <p>
-        The <Link href="/coefficient">Coefficient Playoff</Link> is a what-if, separate from the rankings: no
+        The <Link href="/playoff-models/uefa">Coefficient Playoff</Link> is a what-if, separate from the rankings: no
         committee, and conferences earn bids to a 24-team playoff (or 12, with a toggle) from a five-season coefficient built from their teams&apos;
         non-conference wins, bowl wins and CFP results, like European soccer&apos;s Champions League places. It uses only
         game results, not our models. 2020 is left out of every coefficient (COVID cut many schedules to conference
@@ -172,6 +172,27 @@ export default async function Methodology() {
         as the conference game played after both teams had finished a full conference schedule. In 2020 the shortened
         schedules make that impossible, so 2020 champions are the best conference records. The full rules are on that
         page.
+      </p>
+
+      <h2>NPI Playoff</h2>
+      <p>
+        The <Link href="/playoff-models/ncaa-hockey">NPI Playoff</Link> is another what-if, also built only from game
+        results: a 24-team field picked and seeded by a football version of the NPI, the formula college hockey uses
+        for its NCAA tournament. Each game is worth half result and half the opponent&apos;s NPI. The result is three
+        quarters whether the team won (as in hockey) and one quarter the margin, adjusted 2.5 points for home field and
+        squeezed through a curve so blowouts flatten out (past about 20 points, extra margin adds little); a team&apos;s NPI is the average, found by
+        iterating until it settles. FCS opponents count as a fixed value. As in hockey, a win that would lower a
+        team&apos;s NPI is left out, except that a team&apos;s best three wins always count (hockey has a minimum
+        too; without it an unbeaten team would count only its best win). One season of scores can&apos;t tell conferences apart (teams play only 3–4
+        non-conference games), so each opponent&apos;s NPI also gets a conference adjustment, UEFA style: how its
+        conference&apos;s current members did in non-conference games over the previous five seasons (2020 skipped) and
+        this season so far.
+        In tests on 2014–2025 that cut the overrating of Group of Five teams against power-conference teams from
+        about 21 to 13 points of win probability while predicting slightly better. It runs at half strength by default
+        to stay closer to what teams did on the field this season; full strength cuts it to 8, and the page has a
+        slider for it. The six highest-NPI conference champions get automatic bids, the rest are at-large by
+        NPI, and the whole field is seeded by NPI. Only regular-season games (title games included) count, and each
+        week uses only games played by then. The page lets you change every number and pick a different champion.
       </p>
 
       <h2>Fine print</h2>

@@ -10,7 +10,7 @@ export async function generateStaticParams() {
   return seasons.length ? seasons.map((s) => ({ season: String(s) })) : [{ season: "0" }];
 }
 
-export async function generateMetadata({ params }: PageProps<"/coefficient/[season]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/playoff-models/uefa/[season]">): Promise<Metadata> {
   const { season } = await params;
   return {
     title: `${season} Coefficient Playoff`,
@@ -18,14 +18,14 @@ export async function generateMetadata({ params }: PageProps<"/coefficient/[seas
   };
 }
 
-async function Content({ params }: Pick<PageProps<"/coefficient/[season]">, "params">) {
+async function Content({ params }: Pick<PageProps<"/playoff-models/uefa/[season]">, "params">) {
   const { season } = await params;
   const s = Number(season);
   if (!Number.isInteger(s)) notFound();
   return <CoefficientView season={s} />;
 }
 
-export default function Page(props: PageProps<"/coefficient/[season]">) {
+export default function Page(props: PageProps<"/playoff-models/uefa/[season]">) {
   return (
     <Suspense fallback={<p className="text-muted">Loading…</p>}>
       <Content params={props.params} />

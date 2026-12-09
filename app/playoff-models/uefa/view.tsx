@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CoefficientPlayoff, CoefficientPlayoffFromUrl } from "@/components/CoefficientPlayoff";
+import { PlayoffModelsTabs } from "@/components/PlayoffModelsTabs";
 import { PageHeader } from "@/components/ui";
 import { DEFAULT_FORMAT } from "@/lib/coefficient/config";
 import { getCoefficientData, getCoefficientSeasons } from "@/lib/coefficient/data";
@@ -14,6 +15,7 @@ export async function CoefficientView({ season }: { season?: number }) {
   if (!data) notFound();
   return (
     <>
+      <PlayoffModelsTabs current="uefa" />
       <PageHeader
         title={<>Coefficient Playoff <span className="text-muted">·</span> {s}</>}
         dek="A what-if: no committee. Conferences earn playoff bids from a five-season coefficient, the way European soccer leagues earn Champions League spots."

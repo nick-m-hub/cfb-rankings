@@ -35,6 +35,8 @@ export interface CGame {
   post?: 1;
   /** CFP round, CFP games only */
   cfp?: string;
+  /** neutral site (used by the NPI Playoff; the coefficient ignores site) */
+  n?: 1;
 }
 
 export interface Dataset {

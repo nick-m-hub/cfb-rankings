@@ -44,7 +44,7 @@ async function StatsContent() {
       <p className="-mt-4 mb-4 text-sm text-muted">
         {data.season} season through week {data.week}. Click a column header to sort; click again to reverse. What if
         conferences earned playoff bids instead? Try the{" "}
-        <Link href="/coefficient" className="underline">
+        <Link href="/playoff-models/uefa" className="underline">
           Coefficient Playoff
         </Link>
         .

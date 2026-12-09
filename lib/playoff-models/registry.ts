@@ -1,0 +1,33 @@
+// Every playoff what-if model, in menu order. The nav's "Playoff Models" menu, the /playoff-models index and the
+// tabs on each model page all read this list. To add a model: add an entry here and a page at
+// app/playoff-models/<slug>/page.tsx (registry.test.ts fails until the page exists). Pure data, client-safe.
+
+export interface PlayoffModel {
+  /** URL segment: /playoff-models/<slug>. */
+  slug: string;
+  /** Short menu label. */
+  label: string;
+  /** Page title. */
+  title: string;
+  /** One line for the index page and menu. */
+  description: string;
+}
+
+export const PLAYOFF_MODELS: readonly PlayoffModel[] = [
+  {
+    slug: "uefa",
+    label: "UEFA",
+    title: "Coefficient Playoff",
+    description: "Conferences earn bids from a five-season coefficient, the way European soccer leagues earn Champions League spots.",
+  },
+  {
+    slug: "ncaa-hockey",
+    label: "NCAA Hockey",
+    title: "NPI Playoff",
+    description: "A 24-team field picked and seeded by a football version of college hockey's NPI formula. No committee.",
+  },
+];
+
+export const PLAYOFF_MODELS_PATH = "/playoff-models";
+
+export const modelHref = (slug: string) => `${PLAYOFF_MODELS_PATH}/${slug}`;

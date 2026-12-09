@@ -189,7 +189,7 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Select label="Season" value={season} onChange={(e) => router.push(`/coefficient/${e.target.value}${query}`)}>
+        <Select label="Season" value={season} onChange={(e) => router.push(`/playoff-models/uefa/${e.target.value}${query}`)}>
           {seasons.map((s) => (
             <option key={s} value={s}>
               {s}
