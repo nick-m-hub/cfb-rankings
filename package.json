@@ -15,7 +15,8 @@
     "prior-fpi": "tsx --env-file=.env.local scripts/prior-fpi.ts",
     "sync-logos": "tsx --env-file=.env.local scripts/sync-logos.ts",
     "npi-field": "tsx --env-file=.env.local scripts/npi-field.ts",
-    "psi-field": "tsx --env-file=.env.local scripts/psi-field.ts"
+    "psi-field": "tsx --env-file=.env.local scripts/psi-field.ts",
+    "pairwise-field": "tsx --env-file=.env.local scripts/pairwise-field.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

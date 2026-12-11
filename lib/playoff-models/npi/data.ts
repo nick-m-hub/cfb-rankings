@@ -46,7 +46,7 @@ export interface NpiPageData {
 
 const COMPOSITE_BLEND = 50;
 
-async function getCommitteeRanks(season: number, week: number): Promise<Map<number, number>> {
+export async function getCommitteeRanks(season: number, week: number): Promise<Map<number, number>> {
   "use cache";
   cacheLife("max");
   cacheTag(RANKINGS_TAG);

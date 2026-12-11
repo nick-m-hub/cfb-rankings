@@ -3,25 +3,12 @@
 
 import type { CGame } from "../../coefficient/engine";
 import { regularWeeks } from "../npi/run";
-import { buildPsiBracket, type PsiBracket } from "./bracket";
-import overridesJson from "./champion-overrides.json";
+import { buildSeededBracket, type SeededBracket } from "../shared/bracket";
 import { BYES, PSI_DEFAULTS, type PanelModel, type PsiConfig } from "./config";
 import { computePsi, type PsiResult } from "./psi";
-import { selectPsiField, type PsiSelection } from "./select";
+import { championOverrides, selectSeededField, type SeededSelection } from "../shared/select";
 
-export { regularWeeks };
-
-/** `champion-overrides.json`: season -> conference -> CFBD team id. Beats the title game and record rules. */
-export function championOverrides(season: number, teamIdByCfbd: ReadonlyMap<number, number>): Record<string, number> {
-  const raw = (overridesJson as Record<string, Record<string, number>>)[String(season)] ?? {};
-  const out: Record<string, number> = {};
-  for (const [conf, cfbd] of Object.entries(raw)) {
-    const id = teamIdByCfbd.get(cfbd);
-    if (id === undefined) throw new Error(`champion-overrides.json: ${season} ${conf}: unknown CFBD id ${cfbd}`);
-    out[conf] = id;
-  }
-  return out;
-}
+export { championOverrides, regularWeeks };
 
 export interface PsiPlayoffInput {
   /** Completed games of the season with an FBS team (postseason games are ignored). */
@@ -40,8 +27,8 @@ export interface PsiPlayoffInput {
 
 export interface PsiPlayoff {
   psi: PsiResult;
-  selection: PsiSelection;
-  bracket: PsiBracket | null;
+  selection: SeededSelection;
+  bracket: SeededBracket | null;
   config: PsiConfig;
 }
 
@@ -52,7 +39,7 @@ export function runPsiPlayoff(input: PsiPlayoffInput): PsiPlayoff {
   const fbsIds = input.fbs.map(([id]) => id);
   const psi = computePsi({ games, fbsIds, ratings: input.ratings, cfbdIds: input.cfbdIds, config });
   const order = psi.rows.filter((r) => r.rank !== null).map((r) => r.teamId);
-  const selection = selectPsiField({
+  const selection = selectSeededField({
     games,
     seasonGames: regular,
     fbs: input.fbs,
@@ -66,7 +53,7 @@ export function runPsiPlayoff(input: PsiPlayoffInput): PsiPlayoff {
   const bySeed = (seed: number) => selection.field[seed - 1];
   const bracket =
     selection.field.length === config.fieldSize
-      ? buildPsiBracket(config.fieldSize, BYES[config.fieldSize], (seed) => selection.conference.get(bySeed(seed)) ?? null, {
+      ? buildSeededBracket(config.fieldSize, BYES[config.fieldSize], (seed) => selection.conference.get(bySeed(seed)) ?? null, {
           avoid: config.avoidConference,
           maxDistance: config.maxSwapDistance,
         })

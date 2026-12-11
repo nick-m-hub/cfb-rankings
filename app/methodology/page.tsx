@@ -209,6 +209,22 @@ export default async function Methodology() {
         SRS and CORE values (look-ahead), as in team details.
       </p>
 
+      <h2>Pairwise Playoff</h2>
+      <p>
+        <Link href="/playoff-models/pairwise">Pairwise</Link> compares every pair of contenders (the top 40 FBS teams by
+        Most Deserving score) and ranks them by how many comparisons they win; everyone else follows in Most Deserving
+        order. In each comparison the team with the higher Most Deserving score (above) gets 1 point, each
+        head-to-head win is worth 2, a better win percentage against common opponents (at least two, FCS teams included)
+        is worth 1, and a better win percentage against the top 40 teams by Most Deserving score is worth 1 (both need at least two such games). More points
+        wins the comparison; equal points are a tie, worth half a win to each. So a head-to-head winner takes the
+        comparison unless the other team wins more of the last two criteria (one more makes it a tie). Margins never
+        count. Comparisons don&apos;t have to be consistent (A can beat B, B beat C, and C beat A), and the page lists
+        those cycles. Across 2014–2026 the 24-team field differs from picking by Most Deserving score by about three
+        teams a season, and the winner of a game between two top-30 teams ranks ahead of the loser a little more often
+        (77% against 75%). The
+        six best-ranked conference champions get a spot, and selection, seeding and the bracket work as in PSI 24.
+      </p>
+
       <h2>Fine print</h2>
       <p>
         A team&apos;s best win and worst loss are the best team it beat and the worst team it lost to, judged by our

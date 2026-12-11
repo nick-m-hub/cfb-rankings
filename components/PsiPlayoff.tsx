@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { quadrants, type PsiSlot, type R1Game } from "@/lib/playoff-models/psi/bracket";
+import { quadrants, type SeedSlot, type R1Game } from "@/lib/playoff-models/shared/bracket";
 import { BUBBLE_SIZE, BYES, FIELD_SIZES, PANEL_LABELS, PANEL_MODELS, PSI_DEFAULTS, TABLE_PREVIEW, type FieldSize, type PanelModel, type PsiConfig } from "@/lib/playoff-models/psi/config";
 import type { PsiPageData } from "@/lib/playoff-models/psi/data";
 import type { PsiGameRow, PsiRow } from "@/lib/playoff-models/psi/psi";
 import { runPsiPlayoff } from "@/lib/playoff-models/psi/run";
-import type { ChampionBy } from "@/lib/playoff-models/psi/select";
+import type { ChampionBy } from "@/lib/playoff-models/shared/select";
 import { modelHref } from "@/lib/playoff-models/registry";
 import { TeamLogo } from "./TeamLogo";
 import { Button, Card, Select, Toggle } from "./ui";
@@ -103,13 +103,13 @@ function FirstRoundBox({ game, ctx }: { game: R1Game; ctx: Ctx }) {
   );
 }
 
-function SlotView({ slot, games, ctx }: { slot: PsiSlot; games: Map<number, R1Game>; ctx: Ctx }) {
+function SlotView({ slot, games, ctx }: { slot: SeedSlot; games: Map<number, R1Game>; ctx: Ctx }) {
   if ("seed" in slot) return <SeedLine seed={slot.seed} ctx={ctx} />;
   return <FirstRoundBox game={games.get(slot.host)!} ctx={ctx} />;
 }
 
 /** Two smallest seeds (bye seeds or round-1 hosts) in a quadrant, e.g. "1/8". */
-const quadrantName = (q: PsiSlot[]) =>
+const quadrantName = (q: SeedSlot[]) =>
   q
     .map((s) => ("seed" in s ? s.seed : s.host))
     .sort((a, b) => a - b)
@@ -449,7 +449,7 @@ export function PsiPlayoff({ data }: { data: PsiPageData }) {
           <>
             <div className="grid gap-3 lg:grid-cols-2">
               {quads.map((q, qi) => {
-                const pairs: [PsiSlot, PsiSlot][] = [];
+                const pairs: [SeedSlot, SeedSlot][] = [];
                 for (let i = 0; i + 1 < q.length; i += 2) pairs.push([q[i], q[i + 1]]);
                 return (
                   <Card key={qi} className="p-3">
@@ -542,7 +542,7 @@ export function PsiPlayoff({ data }: { data: PsiPageData }) {
                 .map((c) => (
                   <li key={c.conference} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
                     <span className="w-24 shrink-0 font-semibold">{short(c.conference)}</span>
-                    <span className="min-w-0 flex-1">
+                    <span className="flex flex-1">
                       <TeamName teams={teams} id={c.teamId} size={18} onOpen={setOpen} />
                     </span>
                     <span className="text-xs text-muted">{BY_LABEL[c.by]}</span>

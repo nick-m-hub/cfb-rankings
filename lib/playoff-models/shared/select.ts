@@ -1,19 +1,37 @@
-// PSI field selection: champion bids for the highest-PSI conference champions, at-large by PSI, seeds straight from
-// PSI (a champion bid guarantees entry, not seeding). Pure.
+// Field selection from any ranking order (PSI 24, Pairwise): champion bids for the best-ranked conference champions,
+// at-large by rank, seeds straight from the order (a champion bid guarantees entry, not seeding). Pure.
 //
 // - Conferences use the Coefficient Playoff's membership rule (under 8 FBS members = independent), with each
 //   season's conference from team_seasons. Independents can't earn champion bids.
 // - Champion: a `champion_overrides` entry wins; else the conference title game winner once played by the
 //   selected week (`titleGames`, found over the whole regular season; verified 2014–2025); else the best
-//   conference win %, PSI breaking ties.
+//   conference win %, the order breaking ties.
 
 import { SCORING_CONFIG } from "../../coefficient/config";
 import { membership, standings, titleGames, type CGame } from "../../coefficient/engine";
-import { BUBBLE_SIZE } from "./config";
+import overridesJson from "./champion-overrides.json";
+
+/** Teams on each side of the cut line in the bubble view. */
+export const BUBBLE_SIZE = 4;
+
+/**
+ * `champion-overrides.json`: season -> conference -> CFBD team id, for a champion the title-game and record rules get
+ * wrong. Beats both, in every model that selects with this module.
+ */
+export function championOverrides(season: number, teamIdByCfbd: ReadonlyMap<number, number>): Record<string, number> {
+  const raw = (overridesJson as Record<string, Record<string, number>>)[String(season)] ?? {};
+  const out: Record<string, number> = {};
+  for (const [conf, cfbd] of Object.entries(raw)) {
+    const id = teamIdByCfbd.get(cfbd);
+    if (id === undefined) throw new Error(`champion-overrides.json: ${season} ${conf}: unknown CFBD id ${cfbd}`);
+    out[conf] = id;
+  }
+  return out;
+}
 
 export type ChampionBy = "title game" | "record" | "leader" | "override";
 
-export interface PsiChampion {
+export interface Champion {
   conference: string;
   teamId: number;
   by: ChampionBy;
@@ -25,7 +43,7 @@ export interface SelectionInput {
   /** The whole regular season (to find title games); defaults to `games`. */
   seasonGames?: readonly CGame[];
   fbs: readonly [number, string | null][];
-  /** Rated teams in PSI order (best first). */
+  /** Rated teams in ranking order (best first). */
   order: readonly number[];
   fieldSize: number;
   championBids: number;
@@ -35,8 +53,8 @@ export interface SelectionInput {
   overrides?: Readonly<Record<string, number>>;
 }
 
-export interface PsiSelection {
-  champions: PsiChampion[];
+export interface SeededSelection {
+  champions: Champion[];
   /** Effective conference per FBS team (null = independent). */
   conference: Map<number, string | null>;
   /** Conference records (title games excluded). */
@@ -49,25 +67,25 @@ export interface PsiSelection {
   firstOut: number[];
 }
 
-export function selectPsiField(input: SelectionInput): PsiSelection {
+export function selectSeededField(input: SelectionInput): SeededSelection {
   const { games, fbs, order, fieldSize, championBids, overrides = {} } = input;
   const m = membership(fbs, SCORING_CONFIG.minConferenceSize);
   const { rec } = standings(games, m);
   const through = games.reduce((w, g) => Math.max(w, g.w), 0);
   const titles = new Map([...titleGames(input.seasonGames ?? games, m)].filter(([, g]) => g.w <= through));
   const pos = new Map(order.map((id, i) => [id, i]));
-  const byPsi = (a: number, b: number) => (pos.get(a) ?? Infinity) - (pos.get(b) ?? Infinity) || a - b;
+  const byOrder = (a: number, b: number) => (pos.get(a) ?? Infinity) - (pos.get(b) ?? Infinity) || a - b;
   const confPct = (id: number) => {
     const r = rec.get(id);
     if (!r || r.confWins + r.confLosses === 0) return -1;
     return r.confWins / (r.confWins + r.confLosses);
   };
 
-  const champions: PsiChampion[] = [];
+  const champions: Champion[] = [];
   for (const [conference, ids] of [...m.members].sort((a, b) => a[0].localeCompare(b[0]))) {
     const over = overrides[conference];
     const game = titles.get(conference);
-    let teamId = [...ids].sort((a, b) => confPct(b) - confPct(a) || byPsi(a, b))[0];
+    let teamId = [...ids].sort((a, b) => confPct(b) - confPct(a) || byOrder(a, b))[0];
     let by: ChampionBy = input.seasonComplete ? "record" : "leader";
     if (over !== undefined && ids.includes(over)) {
       teamId = over;
@@ -83,7 +101,7 @@ export function selectPsiField(input: SelectionInput): PsiSelection {
     champions
       .map((c) => c.teamId)
       .filter((id) => pos.has(id))
-      .sort(byPsi)
+      .sort(byOrder)
       .slice(0, championBids),
   );
   const atLarge: number[] = [];
@@ -92,7 +110,7 @@ export function selectPsiField(input: SelectionInput): PsiSelection {
     if (!bids.has(id)) atLarge.push(id);
   }
   const inField = new Set([...bids, ...atLarge]);
-  const field = [...inField].sort(byPsi);
+  const field = [...inField].sort(byOrder);
   return {
     champions,
     conference: m.conf,

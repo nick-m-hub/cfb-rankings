@@ -32,6 +32,12 @@ export const PLAYOFF_MODELS: readonly PlayoffModel[] = [
     title: "PSI 24",
     description: "A 24-team field from a published formula: 60% our own strength of record, 40% the median of several computer ratings.",
   },
+  {
+    slug: "pairwise",
+    label: "Pairwise",
+    title: "Pairwise Playoff",
+    description: "Every pair of teams compared on résumé, head-to-head, common opponents and quality wins; the teams that win the most comparisons make the field.",
+  },
 ];
 
 export const PLAYOFF_MODELS_PATH = "/playoff-models";

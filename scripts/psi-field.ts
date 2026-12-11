@@ -5,7 +5,7 @@ import { createAdminDb } from "../lib/ingest/db";
 import { PSI_DEFAULTS, type PanelModel, type PsiConfig } from "../lib/playoff-models/psi/config";
 import { loadPsiCoverage, loadPsiRatings, loadPsiSeason } from "../lib/playoff-models/psi/load";
 import { championOverrides, regularWeeks, runPsiPlayoff } from "../lib/playoff-models/psi/run";
-import { quadrants } from "../lib/playoff-models/psi/bracket";
+import { quadrants } from "../lib/playoff-models/shared/bracket";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);

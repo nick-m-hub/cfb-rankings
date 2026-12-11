@@ -1,4 +1,4 @@
-// PSI bracket: round-1 pairs by seed (9v24 … 16v17 in the 24-team field, higher seed hosts), an optional
+// Seeded bracket (PSI 24, Pairwise): round-1 pairs by seed (9v24 … 16v17 in the 24-team field, higher seed hosts), an optional
 // round-1 conference-avoidance pass, then a fixed bracket by slot (1 meets the 16/17 slot winner, 8 the 9/24
 // slot winner, …), never reseeded. Pure.
 //
@@ -24,15 +24,15 @@ export interface R1Game {
 }
 
 /** A round-2 slot: a bye seed, or the winner of the round-1 game hosted by `host`. */
-export type PsiSlot = { seed: number } | { host: number };
+export type SeedSlot = { seed: number } | { host: number };
 
-export interface PsiBracket {
+export interface SeededBracket {
   fieldSize: number;
   byes: number;
   /** Round-1 games in host-seed order. */
   firstRound: R1Game[];
   /** Round-2 slots in bracket order; consecutive pairs meet, then winners of consecutive games, and so on. */
-  slots: PsiSlot[];
+  slots: SeedSlot[];
   /** Seeds moved by conference avoidance. */
   swapped: number[];
 }
@@ -75,12 +75,12 @@ export function avoidConference(
   return { placed, unresolved };
 }
 
-export function buildPsiBracket(
+export function buildSeededBracket(
   fieldSize: number,
   byes: number,
   conferenceOf: (seed: number) => string | null,
   opts: { avoid: boolean; maxDistance: number },
-): PsiBracket {
+): SeededBracket {
   const pairs = firstRoundPairs(fieldSize, byes);
   const nSlots = byes + pairs.length;
   if ((fieldSize - byes) % 2 !== 0 || (nSlots & (nSlots - 1)) !== 0) throw new Error(`invalid bracket: ${fieldSize} teams, ${byes} byes`);
@@ -92,12 +92,12 @@ export function buildPsiBracket(
     const c = conferenceOf(hi);
     return { host: hi, slot: lo, visitor, swapped: visitor !== lo, sameConference: unresolved.has(hi) || (c !== null && c === conferenceOf(visitor)) };
   });
-  const slots: PsiSlot[] = bracketOrder(nSlots).map((k) => (k <= byes ? { seed: k } : { host: k }));
+  const slots: SeedSlot[] = bracketOrder(nSlots).map((k) => (k <= byes ? { seed: k } : { host: k }));
   return { fieldSize, byes, firstRound, slots, swapped: firstRound.filter((g) => g.swapped).map((g) => g.visitor) };
 }
 
 /** The slots split into four quadrants (bracket order), e.g. 1/8, 4/5, 2/7, 3/6 in the 24-team field. */
-export function quadrants(slots: readonly PsiSlot[]): PsiSlot[][] {
+export function quadrants(slots: readonly SeedSlot[]): SeedSlot[][] {
   const size = slots.length / 4;
   return [0, 1, 2, 3].map((q) => slots.slice(q * size, (q + 1) * size));
 }
