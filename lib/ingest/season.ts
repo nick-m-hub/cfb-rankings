@@ -75,6 +75,7 @@ const SRC = {
   sp: "cfbd:/ratings/sp",
   fpi: "cfbd:/ratings/fpi",
   srs: "cfbd:/ratings/srs",
+  core: "cfbd:/ratings/core",
   elo: "cfbd:/ratings/elo",
   rankings: "cfbd:/rankings",
   advanced: "cfbd:/stats/game/advanced",
@@ -120,11 +121,16 @@ export async function ingestSeason(opts: IngestSeasonOptions): Promise<SeasonCou
   await upsertRows(db, "team_seasons", buildTeamSeasonRows(season, teamRows, dbIdByCfbd), "season,team_id");
 
   // 4. Fetch ratings and committee polls, resolve every name before writing anything.
-  const [sp, fpi, srs, rankings] = await Promise.all([
+  // CORE and ESPN SOR (from the FPI response) feed only the PSI playoff model and are written only once their
+  // systems rows exist (migration 20261208000000_psi_systems.sql), so ingest keeps working before it is applied.
+  const systems = await fetchAll<{ id: number; name: string }>(db, "systems", "id,name");
+  const hasSystem = (name: string) => systems.some((x) => x.name === name);
+  const [sp, fpi, srs, rankings, core] = await Promise.all([
     cfbd.ratingsSp(season),
     cfbd.ratingsFpi(season),
     cfbd.ratingsSrs(season),
     cfbd.rankings(season, { seasonType: "both" }),
+    hasSystem("CORE") ? cfbd.ratingsCore(season) : Promise.resolve([]),
   ]);
   // Elo is the only weekly series. The postseason slot gets the end-of-season value.
   const eloByWeek = new Map<number, Awaited<ReturnType<typeof cfbd.ratingsElo>>>();
@@ -155,6 +161,8 @@ export async function ingestSeason(opts: IngestSeasonOptions): Promise<SeasonCou
   // SP+ appends a league-wide summary row that is not a team.
   const spIds = resolve(sp.map((r) => r.team), SRC.sp, (n) => n === "nationalAverages");
   const fpiIds = resolve(fpi.map((r) => r.team), SRC.fpi);
+  // CORE has no rows before recent seasons; an empty response is fine.
+  const coreIds = resolve(core.map((r) => r.team), SRC.core);
   // SRS lists ~140 FCS schools that never played an FBS team. Ignore unknown names only when their
   // conference isn't an FBS conference this season, so a misspelled FBS team still fails loudly.
   const fbsConferences = new Set(fbsTeams.map((t) => t.conference));
@@ -188,7 +196,6 @@ export async function ingestSeason(opts: IngestSeasonOptions): Promise<SeasonCou
 
   // 5. Ratings. SP+/FPI/SRS are season-level, so every stored week gets the end-of-season value
   // (look-ahead for backfilled weeks; the weekly cron snapshots them going forward).
-  const systems = await fetchAll<{ id: number; name: string }>(db, "systems", "id,name");
   const systemId = (name: string) => {
     const s = systems.find((x) => x.name === name);
     if (!s) throw new Error(`System "${name}" missing from systems table`);
@@ -203,6 +210,14 @@ export async function ingestSeason(opts: IngestSeasonOptions): Promise<SeasonCou
       buildRatingRows({ ...common, systemId: systemId("Elo"), weeks: [week], rows, name: (r) => r.team, value: (r) => r.elo, teamIdByName: eloIds }),
     ),
   };
+  if (hasSystem("CORE") && core.length > 0) {
+    ratingRows.CORE = buildRatingRows({ ...common, systemId: systemId("CORE"), weeks, rows: core, name: (r) => r.team, value: (r) => r.overall, teamIdByName: coreIds });
+  }
+  // ESPN's strength-of-record rank (1 = best; the system is lower-is-better).
+  if (hasSystem("ESPN SOR")) {
+    const espn = buildRatingRows({ ...common, systemId: systemId("ESPN SOR"), weeks, rows: fpi, name: (r) => r.team, value: (r) => r.resumeRanks?.strengthOfRecord ?? null, teamIdByName: fpiIds });
+    if (espn.length > 0) ratingRows["ESPN SOR"] = espn;
+  }
 
   // Coverage gaps are upstream data absences (name mismatches already threw above): CFBD has no 2020
   // SRS row for most teams, no 2017 SP+ for UAB, etc. Never imputed; reported as warnings.

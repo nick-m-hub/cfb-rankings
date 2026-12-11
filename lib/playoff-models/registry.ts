@@ -26,6 +26,12 @@ export const PLAYOFF_MODELS: readonly PlayoffModel[] = [
     title: "NPI Playoff",
     description: "A 24-team field picked and seeded by a football version of college hockey's NPI formula. No committee.",
   },
+  {
+    slug: "psi",
+    label: "PSI 24 (No Committee)",
+    title: "PSI 24",
+    description: "A 24-team field from a published formula: 60% our own strength of record, 40% the median of several computer ratings.",
+  },
 ];
 
 export const PLAYOFF_MODELS_PATH = "/playoff-models";

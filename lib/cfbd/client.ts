@@ -4,6 +4,7 @@ import type {
   CfbdGame,
   CfbdInfo,
   CfbdTeam,
+  CoreRating,
   Classification,
   EloRating,
   FpiRating,
@@ -131,6 +132,8 @@ export function createCfbdClient(options: CfbdClientOptions) {
     ratingsSp: (year: number) => get<SpRating[]>("/ratings/sp", { year }),
     ratingsFpi: (year: number) => get<FpiRating[]>("/ratings/fpi", { year }),
     ratingsSrs: (year: number) => get<SrsRating[]>("/ratings/srs", { year }),
+    /** CFBD's CORE ratings. Season-level only, like SP+/FPI/SRS. */
+    ratingsCore: (year: number) => get<CoreRating[]>("/ratings/core", { year }),
     /** Only rating endpoint with real week-by-week history. Omit `week` for the end-of-season value. */
     ratingsElo: (year: number, week?: number) => get<EloRating[]>("/ratings/elo", { year, week }),
 

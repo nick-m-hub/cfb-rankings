@@ -106,7 +106,8 @@ export default async function Methodology() {
 
       <h2>Other ratings</h2>
       <p>
-        Team details also show where each team ranks in SP+, FPI, Elo and SRS for reference. They don&apos;t feed the
+        Team details also show where each team ranks in SP+, FPI, Elo and SRS (and CFBD&apos;s CORE and ESPN&apos;s
+        strength-of-record rank where stored) for reference. They don&apos;t feed the
         slider. Only Elo is available week by week for past seasons; SP+, FPI and SRS are end-of-season values for
         historical weeks (look-ahead), and we snapshot them weekly going forward.
       </p>
@@ -193,6 +194,19 @@ export default async function Methodology() {
         slider for it. The six highest-NPI conference champions get automatic bids, the rest are at-large by
         NPI, and the whole field is seeded by NPI. Only regular-season games (title games included) count, and each
         week uses only games played by then. The page lets you change every number and pick a different champion.
+      </p>
+
+      <h2>PSI 24 (No Committee)</h2>
+      <p>
+        <Link href="/playoff-models/psi">PSI 24</Link> picks and seeds a 24-team field from a published formula: 60%
+        résumé, 40% power. Power is the median z-score across a panel of computer ratings (SP+, FPI, Elo, CFBD SRS, CFBD
+        CORE when stored, and Open SRS, our own least-squares margin rating with margins capped at 24 and every FCS team
+        pooled into one), so no single model dominates. Résumé is our own strength of record, separate from the Most
+        Deserving model above: the chance that the 24th-best team by power (the last team in a 24-team field) would win
+        at least as many games against the same schedule at the same sites. Only wins and losses count there, never margin. The six highest-PSI conference
+        champions are guaranteed a spot, the rest go by PSI, and seeds come straight from PSI. Round-1 games between
+        teams from the same conference are avoided by swapping nearby seeds. Past seasons use end-of-season SP+, FPI,
+        SRS and CORE values (look-ahead), as in team details.
       </p>
 
       <h2>Fine print</h2>

@@ -32,6 +32,17 @@ export interface FpiRating {
   team: string;
   conference: string | null;
   fpi: number | null;
+  /** ESPN's résumé ranks (1 = best). `strengthOfRecord` is ESPN's SOR rank. Absent on some old rows. */
+  resumeRanks?: { strengthOfRecord: number | null; fpi: number | null } | null;
+}
+
+/** /ratings/core (CFBD's CORE ratings). Season-level only (no `week` param; `throughWeek` says how current). */
+export interface CoreRating {
+  year: number;
+  team: string;
+  conference: string | null;
+  overall: number | null;
+  throughWeek?: number | null;
 }
 
 /** /ratings/srs. Season-level only. Includes FCS teams, so filter to FBS after matching. */
