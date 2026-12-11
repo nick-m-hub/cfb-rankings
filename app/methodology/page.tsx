@@ -241,6 +241,25 @@ export default async function Methodology() {
         advisory rankings and film review, which have no stand-in here.
       </p>
 
+      <h2>Selection Sunday Playoff</h2>
+      <p>
+        The <Link href="/playoff-models/ncaa-basketball">Selection Sunday Playoff</Link> picks the field the way the men&apos;s
+        basketball committee does. Every conference champion gets a bid (conferences with at least 8 FBS members); the
+        rest are at-large. Basketball takes 68 of about 364 teams, so the football field is 24 plus an optional First
+        Four (the last four at-large teams and the four lowest-ranked champions play for two spots). A football NET
+        replaces basketball&apos;s: half Most Deserving score (wins above a bubble team, like WAB) and half Open SRS
+        (margin adjusted for opponent and site), from this season&apos;s games only. Games are sorted into quadrants by
+        the opponent&apos;s NET rank and the site, with basketball&apos;s cutoffs scaled to the number of FBS teams, and
+        FCS opponents in Q4. The committee order averages four ranks equally: NET, two results metrics (Most Deserving
+        and a strength of record), two predictive ones (Best Team and Open SRS) and a quadrant score (Q1 wins and Q2 wins
+        up, Q3 and Q4 losses down). The field fills four regions on the S-curve, seeded 1–6 with byes for the 1 and 2
+        seeds. Then the committee&apos;s bracketing rules: a conference&apos;s top four teams on the top two lines go to
+        different regions, conference mates can&apos;t meet in the first round (or before the regional final if they
+        already played twice), and first-round non-conference rematches are avoided, moving teams within their line
+        first and a line up or down only when that isn&apos;t enough. The real committee votes; this is a formula standing
+        in for it.
+      </p>
+
       <h2>Fine print</h2>
       <p>
         A team&apos;s best win and worst loss are the best team it beat and the worst team it lost to, judged by our

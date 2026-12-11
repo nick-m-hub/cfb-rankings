@@ -55,6 +55,9 @@ export async function GET(request: Request) {
     revalidatePath("/playoff-models/fcs");
     revalidatePath("/playoff-models/fcs/[season]", "page");
     revalidatePath("/playoff-models/fcs/[season]/[week]", "page");
+    revalidatePath("/playoff-models/ncaa-basketball");
+    revalidatePath("/playoff-models/ncaa-basketball/[season]", "page");
+    revalidatePath("/playoff-models/ncaa-basketball/[season]/[week]", "page");
 
     console.log(`cron ingest ${season} w${week}: ${JSON.stringify({ ...counts, gaps: counts.gaps.length })}`);
     return Response.json({ season, week, counts, composite, networkCalls: cfbd.stats.networkCalls });

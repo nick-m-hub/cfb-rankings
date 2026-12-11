@@ -83,6 +83,7 @@ export function PlayoffBracket({
   onOpen,
   campusRounds = 0,
   neutralFrom,
+  columnLabels,
 }: {
   /** Round-2 slots in bracket order (consecutive pairs meet). */
   slots: readonly BracketSlot[];
@@ -92,6 +93,8 @@ export function PlayoffBracket({
   campusRounds?: number;
   /** Rounds with this many games or fewer are at neutral sites. */
   neutralFrom?: number;
+  /** Column headings, left to right, in place of the defaults (for a bracket that's one region of a larger one). */
+  columnLabels?: readonly string[];
 }) {
   const layoutSlots: LayoutSlot[] = slots.map((s) => ("seed" in s ? { seed: s.seed } : { host: s.host, visitor: s.visitor }));
   const layout = layoutBracket(layoutSlots, { line: LINE, gap: GAP });
@@ -111,7 +114,7 @@ export function PlayoffBracket({
               const site = i < campusRounds ? "Higher seed hosts" : neutralFrom !== undefined && c.games <= neutralFrom ? "Neutral site" : null;
               return (
                 <div key={i} className="absolute top-0" style={{ left: x(i), width: COL }}>
-                  <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">{columnName(c.kind, c.games, i, hasFirst)}</p>
+                  <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">{columnLabels?.[i] ?? columnName(c.kind, c.games, i, hasFirst)}</p>
                   {site && <p className="text-[11px] text-muted">{site}</p>}
                 </div>
               );

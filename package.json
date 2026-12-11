@@ -18,7 +18,8 @@
     "psi-field": "tsx --env-file=.env.local scripts/psi-field.ts",
     "pairwise-field": "tsx --env-file=.env.local scripts/pairwise-field.ts",
     "sync-locations": "tsx --env-file=.env.local scripts/sync-locations.ts",
-    "fcs-field": "tsx --env-file=.env.local scripts/fcs-field.ts"
+    "fcs-field": "tsx --env-file=.env.local scripts/fcs-field.ts",
+    "basketball-field": "tsx --env-file=.env.local scripts/basketball-field.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

@@ -44,6 +44,12 @@ export const PLAYOFF_MODELS: readonly PlayoffModel[] = [
     title: "FCS Selection Playoff",
     description: "Picked the FCS way: every conference champion in, at-large teams by record and four computer metrics, 16 seeds, and round 1 paired by geography.",
   },
+  {
+    slug: "ncaa-basketball",
+    label: "NCAA Basketball",
+    title: "Selection Sunday Playoff",
+    description: "Picked the way college basketball fills its bracket: every champion in, at-large teams by a football NET, quadrants and team sheets, four regions on the S-curve and a First Four.",
+  },
 ];
 
 export const PLAYOFF_MODELS_PATH = "/playoff-models";
