@@ -40,6 +40,7 @@ export async function GET(request: Request) {
     const composite = await computeAndStoreWeek(db, season, week);
 
     revalidateTag(RANKINGS_TAG, { expire: 0 });
+    revalidatePath("/");
     revalidatePath("/rankings");
     revalidatePath("/rankings/[season]/[week]", "page");
     revalidatePath("/playoff-models/uefa");

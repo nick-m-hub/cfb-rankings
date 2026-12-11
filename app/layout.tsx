@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
           <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-2 sm:flex-row sm:items-center sm:gap-6 sm:py-3">
-            <Link href="/rankings" className="flex items-center gap-2 py-1 font-display text-xl font-semibold tracking-tight">
+            <Link href="/" className="flex items-center gap-2 py-1 font-display text-xl font-semibold tracking-tight">
               <LogoMark size={24} />
               {SITE_NAME}
             </Link>
