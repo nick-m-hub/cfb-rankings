@@ -38,6 +38,12 @@ export const PLAYOFF_MODELS: readonly PlayoffModel[] = [
     title: "Pairwise Playoff",
     description: "Every pair of teams compared on résumé, head-to-head, common opponents and quality wins; the teams that win the most comparisons make the field.",
   },
+  {
+    slug: "fcs",
+    label: "FCS",
+    title: "FCS Selection Playoff",
+    description: "Picked the FCS way: every conference champion in, at-large teams by record and four computer metrics, 16 seeds, and round 1 paired by geography.",
+  },
 ];
 
 export const PLAYOFF_MODELS_PATH = "/playoff-models";

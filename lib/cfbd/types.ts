@@ -15,6 +15,8 @@ export interface CfbdTeam {
   /** Hex like "#003594"; may be null or blank. */
   color?: string | null;
   alternateColor?: string | null;
+  /** Home stadium (used for travel distances by the FCS Selection Playoff). */
+  location?: { latitude: number | null; longitude: number | null; city?: string | null; state?: string | null } | null;
 }
 
 /** /ratings/sp. Season-level only: the `week` param is ignored. */

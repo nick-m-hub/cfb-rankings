@@ -67,8 +67,29 @@ export interface SeededSelection {
   firstOut: number[];
 }
 
-export function selectSeededField(input: SelectionInput): SeededSelection {
-  const { games, fbs, order, fieldSize, championBids, overrides = {} } = input;
+export interface ChampionInput {
+  /** Regular-season games through the selected week. */
+  games: readonly CGame[];
+  /** The whole regular season (to find title games); defaults to `games`. */
+  seasonGames?: readonly CGame[];
+  fbs: readonly [number, string | null][];
+  /** Ranking order (best first), breaking conference-record ties. */
+  order: readonly number[];
+  seasonComplete: boolean;
+  overrides?: Readonly<Record<string, number>>;
+}
+
+export interface ChampionResult {
+  champions: Champion[];
+  /** Effective conference per FBS team (null = independent). */
+  conference: Map<number, string | null>;
+  /** Conference records (title games excluded). */
+  confRecord: Map<number, { wins: number; losses: number }>;
+}
+
+/** Each conference's champion (override, else title game winner, else best conference win % with the order breaking ties). */
+export function conferenceChampions(input: ChampionInput): ChampionResult {
+  const { games, fbs, order, overrides = {} } = input;
   const m = membership(fbs, SCORING_CONFIG.minConferenceSize);
   const { rec } = standings(games, m);
   const through = games.reduce((w, g) => Math.max(w, g.w), 0);
@@ -96,6 +117,18 @@ export function selectSeededField(input: SelectionInput): SeededSelection {
     }
     champions.push({ conference, teamId, by });
   }
+  return {
+    champions,
+    conference: m.conf,
+    confRecord: new Map([...rec].map(([id, r]) => [id, { wins: r.confWins, losses: r.confLosses }])),
+  };
+}
+
+export function selectSeededField(input: SelectionInput): SeededSelection {
+  const { order, fieldSize, championBids } = input;
+  const { champions, conference, confRecord } = conferenceChampions(input);
+  const pos = new Map(order.map((id, i) => [id, i]));
+  const byOrder = (a: number, b: number) => (pos.get(a) ?? Infinity) - (pos.get(b) ?? Infinity) || a - b;
 
   const bids = new Set(
     champions
@@ -113,8 +146,8 @@ export function selectSeededField(input: SelectionInput): SeededSelection {
   const field = [...inField].sort(byOrder);
   return {
     champions,
-    conference: m.conf,
-    confRecord: new Map([...rec].map(([id, r]) => [id, { wins: r.confWins, losses: r.confLosses }])),
+    conference,
+    confRecord,
     championBids: bids,
     field,
     seed: new Map(field.map((id, i) => [id, i + 1])),

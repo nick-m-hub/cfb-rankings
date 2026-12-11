@@ -225,6 +225,22 @@ export default async function Methodology() {
         six best-ranked conference champions get a spot, and selection, seeding and the bracket work as in PSI 24.
       </p>
 
+      <h2>FCS Selection Playoff</h2>
+      <p>
+        The <Link href="/playoff-models/fcs">FCS Selection Playoff</Link> picks a 24-team field the way the FCS committee
+        picks its own. Every conference champion gets a bid (conferences with at least 8 FBS members). At-large teams
+        need 7 wins over FBS teams (FCS wins don&apos;t count; before the last regular week the bar is prorated to games
+        played); teams one win short fill only spots the 7-win teams leave empty. The FCS committee&apos;s computer tools
+        are two results metrics and two predictive ones, all from this season&apos;s games, so ours are the same mix:
+        Most Deserving score, a strength of record against the 24th-best team, Open SRS (a least-squares margin rating)
+        and the Best Team model with its preseason prior switched off. Teams are ordered by their average rank across
+        the four. The top 16 are seeded; 1–8 get byes and 9–16 host round 1. The eight unseeded teams go to the nearest
+        hosts: as few trips over 400 miles (the NCAA&apos;s line for bus travel) as possible, then the fewest miles, with
+        no game between conference mates who already played and no non-conference rematch unless avoiding it adds a
+        flight. Round 2 is fixed by seed. Distances are between home stadiums. The FCS committee also uses regional
+        advisory rankings and film review, which have no stand-in here.
+      </p>
+
       <h2>Fine print</h2>
       <p>
         A team&apos;s best win and worst loss are the best team it beat and the worst team it lost to, judged by our
