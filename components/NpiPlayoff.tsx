@@ -7,8 +7,9 @@ import { BUBBLE_SIZE, COMMITTEE_GAP, FORMAT_CHOICES, HOCKEY_FORMAT, NPI_DEFAULTS
 import type { NpiPageData } from "@/lib/playoff-models/npi/data";
 import { conferenceAdjustment, type NpiGameRow } from "@/lib/playoff-models/npi/engine";
 import { runNpiPlayoff } from "@/lib/playoff-models/npi/run";
-import type { BracketSlot, BubbleTeam, ChampionBy, NpiTeamRow } from "@/lib/playoff-models/npi/select";
+import type { BubbleTeam, ChampionBy, NpiTeamRow } from "@/lib/playoff-models/npi/select";
 import { modelHref } from "@/lib/playoff-models/registry";
+import { PlayoffBracket, type BracketTeam } from "./PlayoffBracket";
 import { TeamLogo } from "./TeamLogo";
 import { Button, Card, Select } from "./ui";
 
@@ -59,39 +60,6 @@ function TeamName({ teams, id, size = 20, onOpen }: { teams: Teams; id: number; 
     >
       {inner}
     </button>
-  );
-}
-
-function SeedRow({ row, teams, onOpen, compact = false }: { row: NpiTeamRow | undefined; teams: Teams; onOpen: (id: number) => void; compact?: boolean }) {
-  if (!row) return <p className="py-1 text-sm text-muted">—</p>;
-  return (
-    <div className={`flex items-center gap-2.5 ${compact ? "py-1" : "py-1.5"}`}>
-      <span className={`w-6 shrink-0 text-right font-display font-semibold tabular-nums ${compact ? "text-base" : "text-lg"}`}>{row.seed}</span>
-      <div className="min-w-0 flex-1">
-        <TeamName teams={teams} id={row.teamId} size={compact ? 18 : 20} onOpen={onOpen} />
-        {!compact && (
-          <p className="text-xs text-muted tabular-nums">
-            {row.wins}-{row.losses} · {short(row.conference)} · NPI {fmtNpi(row.npi)}
-          </p>
-        )}
-      </div>
-      {row.autoBid && <Chip className={AQ_CHIP}>AQ</Chip>}
-    </div>
-  );
-}
-
-/** One second-round matchup: two slots, each a bye seed or a first-round game. */
-function Slot({ slot, bySeed, teams, onOpen }: { slot: BracketSlot; bySeed: Map<number, NpiTeamRow>; teams: Teams; onOpen: (id: number) => void }) {
-  if ("seed" in slot) return <SeedRow row={bySeed.get(slot.seed)} teams={teams} onOpen={onOpen} />;
-  const [hi, lo] = slot.game;
-  return (
-    <div className="my-1 rounded-lg border border-dashed border-line px-2 py-1">
-      <p className="text-[11px] font-medium text-muted">
-        First round · at #{hi}
-      </p>
-      <SeedRow row={bySeed.get(hi)} teams={teams} onOpen={onOpen} compact />
-      <SeedRow row={bySeed.get(lo)} teams={teams} onOpen={onOpen} compact />
-    </div>
   );
 }
 
@@ -244,9 +212,17 @@ export function NpiPlayoff({ data }: { data: NpiPageData }) {
   const rows = showAll ? selection.rows : selection.rows.slice(0, TABLE_PREVIEW);
   const stale = deferredConfig !== config;
   const openRow = open === null ? undefined : rowOf.get(open);
-  const matchups: [BracketSlot, BracketSlot][] = [];
-  for (let i = 0; i + 1 < selection.bracket.slots.length; i += 2) matchups.push([selection.bracket.slots[i], selection.bracket.slots[i + 1]]);
-  const roundName = (n: number) => (n === 2 ? "Final" : n === 4 ? "Semifinals" : n === 8 ? "Quarterfinals" : `Round of ${n}`);
+  const drawn = selection.bracket.slots.map((s) => ("seed" in s ? s : { host: s.game[0], visitor: s.game[1] }));
+  const bracketTeam = (seed: number): BracketTeam | undefined => {
+    const r = bySeed.get(seed);
+    if (!r) return undefined;
+    return {
+      id: r.teamId,
+      ...teamInfo(teams, r.teamId),
+      title: `${r.wins}-${r.losses} · ${short(r.conference)} · NPI ${fmtNpi(r.npi)}`,
+      badge: r.autoBid ? { label: "AQ", title: "Automatic bid (conference champion)", tone: "up" } : undefined,
+    };
+  };
   const outOfField = selection.field.filter((r) => r.autoBid && r.rank > format.fieldSize);
 
   return (
@@ -287,19 +263,7 @@ export function NpiPlayoff({ data }: { data: NpiPageData }) {
             {outOfField.map((r) => `${teamInfo(teams, r.teamId).name} (NPI #${r.rank})`).join(", ")}.
           </p>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {matchups.map(([a, b], i) => (
-            <Card key={i} className="p-3">
-              <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
-                {roundName(selection.bracket.slots.length)} · game {i + 1}
-                {i % 2 === 1 && matchups.length > 2 && <span className="font-normal normal-case"> · winner meets game {i} winner</span>}
-              </p>
-              <Slot slot={a} bySeed={bySeed} teams={teams} onOpen={setOpen} />
-              <div className="my-1 border-t border-line" />
-              <Slot slot={b} bySeed={bySeed} teams={teams} onOpen={setOpen} />
-            </Card>
-          ))}
-        </div>
+        <PlayoffBracket slots={drawn} team={bracketTeam} onOpen={setOpen} campusRounds={1} />
       </section>
 
       {/* Bubble */}

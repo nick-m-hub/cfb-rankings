@@ -101,3 +101,9 @@ export function quadrants(slots: readonly SeedSlot[]): SeedSlot[][] {
   const size = slots.length / 4;
   return [0, 1, 2, 3].map((q) => slots.slice(q * size, (q + 1) * size));
 }
+
+/** Round-2 slots with each first-round slot replaced by its game, for drawing. */
+export function drawnSlots(b: SeededBracket): ({ seed: number } | R1Game)[] {
+  const games = new Map(b.firstRound.map((g) => [g.host, g]));
+  return b.slots.map((s) => ("seed" in s ? s : games.get(s.host)!));
+}

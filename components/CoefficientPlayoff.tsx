@@ -16,6 +16,8 @@ import {
 } from "@/lib/coefficient/config";
 import type { CoefficientData } from "@/lib/coefficient/data";
 import { computePlayoff, type FieldTeam, type Standing, type Via } from "@/lib/coefficient/engine";
+import { bracketOrder } from "@/lib/playoff-models/npi/select";
+import { PlayoffBracket, type BracketTeam } from "./PlayoffBracket";
 import { TeamLogo } from "./TeamLogo";
 import { Button, Card, Select } from "./ui";
 
@@ -48,6 +50,13 @@ function viaLabel(via: Via): string {
       return "Champions Path";
   }
 }
+
+const VIA_BADGE: Record<Via["kind"], { label: string; tone: "up" | "accent" | "muted" } | null> = {
+  conference: null,
+  performance: { label: "PS", tone: "accent" },
+  independent: { label: "Ind", tone: "muted" },
+  champions: { label: "CP", tone: "up" },
+};
 
 const VIA_STYLE: Record<Via["kind"], string> = {
   conference: "border-line text-muted",
@@ -93,12 +102,6 @@ function FieldRow({ t, teams, bye = false }: { t: FieldTeam; teams: Teams; bye?:
       </div>
     </div>
   );
-}
-
-/** The bye team a first-round winner meets: with B byes, the winner of the game hosted by seed h plays seed 2B+1-h. */
-function NextRoundNote({ hiSeed, byes, bySeed, teams }: { hiSeed: number; byes: number; bySeed: Map<number, FieldTeam>; teams: Teams }) {
-  const opp = bySeed.get(byes * 2 + 1 - hiSeed);
-  return opp ? <p className="pb-1 pl-9 text-xs text-muted">Winner plays #{opp.seed} {teamInfo(teams, opp.teamId).name}</p> : null;
 }
 
 function PlayInRow({ s, presumed, teams }: { s: Standing & { conference: string }; presumed: boolean; teams: Teams }) {
@@ -180,7 +183,19 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
   const lastCounted = result.window[result.window.length - 1];
   const currentBasis = format.performanceBasis === "currentSeason";
   const skipped = SCORING_CONFIG.excludedSeasons.filter((s) => s > result.window[0] && s < season);
-  const byes = result.field.filter((t) => t.seed <= result.byes);
+  const visitorOf = new Map(result.firstRound.map(([hi, lo]) => [hi.seed, lo.seed]));
+  const drawn = bracketOrder(result.byes + result.firstRound.length).map((k) => (k <= result.byes ? { seed: k } : { host: k, visitor: visitorOf.get(k)! }));
+  const bracketTeam = (seed: number): BracketTeam | undefined => {
+    const t = bySeed.get(seed);
+    if (!t) return undefined;
+    const badge = VIA_BADGE[t.via.kind];
+    return {
+      id: t.teamId,
+      ...team(t.teamId),
+      title: `${t.wins}-${t.losses} · ${short(t.conference)}${t.champion ? " champion" : ""} · ${viaLabel(t.via)}`,
+      badge: badge ? { ...badge, title: viaLabel(t.via) } : undefined,
+    };
+  };
   // Champions Path teams in the field, and the rest of the pool (the play-in loser is shown in the play-in).
   const cpIn = result.field.filter((t) => t.via.kind === "champions");
   const cpShown = new Set([...cpIn.map((t) => t.teamId), ...(result.playIn ? [result.playIn.a.teamId, result.playIn.b.teamId] : [])]);
@@ -212,40 +227,27 @@ export function CoefficientPlayoff({ data, seasons, format: formatId }: { data: 
         </p>
       )}
 
+      <section className="mb-6">
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
+          <h2 className="font-display text-2xl font-semibold">The bracket</h2>
+          <p className="text-sm text-muted">
+            {result.field.length} teams. Byes: {describeByes(format).replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase())}. First round at the higher seed, never between
+            conference mates; no reseeding.
+          </p>
+        </div>
+        <PlayoffBracket slots={drawn} team={bracketTeam} campusRounds={1} />
+        {result.swaps.length > 0 && (
+          <p className="mt-2 text-xs text-muted">
+            {result.swaps.map((s) =>
+              s.swapped
+                ? `#${s.pair[0]} vs #${s.pair[1]} would have been a conference rematch, so seeds ${s.swapped[0]} and ${s.swapped[1]} swapped. `
+                : `#${s.pair[0]} vs #${s.pair[1]} is a conference rematch no swap could fix. `,
+            )}
+          </p>
+        )}
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-4">
-          <h2 className="mb-1 font-display text-xl font-semibold">Byes</h2>
-          <p className="mb-2 text-xs text-muted">{describeByes(format)}</p>
-          <div className="divide-y divide-line">
-            {byes.map((t) => (
-              <FieldRow key={t.teamId} t={t} teams={data.teams} bye />
-            ))}
-          </div>
-        </Card>
-
-        <Card className="p-4">
-          <h2 className="mb-1 font-display text-xl font-semibold">First round</h2>
-          <p className="mb-2 text-xs text-muted">At the higher seed. No same-conference games.</p>
-          <div className="divide-y divide-line">
-            {result.firstRound.map(([hi, lo]) => (
-              <div key={hi.seed} className="py-1.5">
-                <FieldRow t={hi} teams={data.teams} />
-                <FieldRow t={lo} teams={data.teams} />
-                <NextRoundNote hiSeed={hi.seed} byes={result.byes} bySeed={bySeed} teams={data.teams} />
-              </div>
-            ))}
-          </div>
-          {result.swaps.length > 0 && (
-            <p className="mt-2 text-xs text-muted">
-              {result.swaps.map((s) =>
-                s.swapped
-                  ? `#${s.pair[0]} vs #${s.pair[1]} would have been a conference rematch, so seeds ${s.swapped[0]} and ${s.swapped[1]} swapped. `
-                  : `#${s.pair[0]} vs #${s.pair[1]} is a conference rematch no swap could fix. `,
-              )}
-            </p>
-          )}
-        </Card>
-
         <Card className="p-4">
           <h2 className="mb-1 font-display text-xl font-semibold">Champions Path</h2>
           <p className="mb-2 text-xs text-muted">

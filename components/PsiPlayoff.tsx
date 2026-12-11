@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { quadrants, type SeedSlot, type R1Game } from "@/lib/playoff-models/shared/bracket";
+import { drawnSlots } from "@/lib/playoff-models/shared/bracket";
+import { PlayoffBracket, type BracketTeam } from "./PlayoffBracket";
 import { BUBBLE_SIZE, BYES, FIELD_SIZES, PANEL_LABELS, PANEL_MODELS, PSI_DEFAULTS, TABLE_PREVIEW, type FieldSize, type PanelModel, type PsiConfig } from "@/lib/playoff-models/psi/config";
 import type { PsiPageData } from "@/lib/playoff-models/psi/data";
 import type { PsiGameRow, PsiRow } from "@/lib/playoff-models/psi/psi";
@@ -56,65 +57,6 @@ function TeamName({ teams, id, size = 20, onOpen }: { teams: Teams; id: number; 
     </button>
   );
 }
-
-interface Ctx {
-  teams: Teams;
-  field: number[];
-  row: Map<number, PsiRow>;
-  champBid: Set<number>;
-  swapped: Set<number>;
-  conference: Map<number, string | null>;
-  onOpen: (id: number) => void;
-  fmtPsi: (v: number | null) => string;
-}
-
-function SeedLine({ seed, ctx, compact = false }: { seed: number; ctx: Ctx; compact?: boolean }) {
-  const id = ctx.field[seed - 1];
-  if (id === undefined) return <p className="py-1 text-sm text-muted">—</p>;
-  const r = ctx.row.get(id);
-  return (
-    <div className={`flex items-center gap-2 ${compact ? "py-0.5" : "py-1"}`}>
-      <span className={`w-6 shrink-0 text-right font-display font-semibold tabular-nums ${compact ? "text-base" : "text-lg"}`}>{seed}</span>
-      <div className="min-w-0 flex-1">
-        <TeamName teams={ctx.teams} id={id} size={compact ? 18 : 20} onOpen={ctx.onOpen} />
-        {!compact && r && (
-          <p className="text-xs text-muted tabular-nums">
-            {r.wins}-{r.losses} · {short(ctx.conference.get(id))} · PSI {ctx.fmtPsi(r.psi)}
-          </p>
-        )}
-      </div>
-      {ctx.champBid.has(id) && <Chip className={CHAMP_CHIP} title="Conference champion bid">Champ</Chip>}
-      {ctx.swapped.has(seed) && <Chip className={SWAP_CHIP} title="Moved by the round-1 conference-avoidance rule">Swapped</Chip>}
-    </div>
-  );
-}
-
-function FirstRoundBox({ game, ctx }: { game: R1Game; ctx: Ctx }) {
-  return (
-    <div className={`my-1 rounded-lg border border-dashed px-2 py-1 ${game.sameConference ? "border-down/60" : "border-line"}`}>
-      <p className="text-[11px] font-medium text-muted">
-        Round 1 · campus of seed {game.host}
-        {game.swapped && <> · {game.host}v{game.slot} slot</>}
-        {game.sameConference && <span className="text-down"> · same conference, no valid swap</span>}
-      </p>
-      <SeedLine seed={game.host} ctx={ctx} compact />
-      <SeedLine seed={game.visitor} ctx={ctx} compact />
-    </div>
-  );
-}
-
-function SlotView({ slot, games, ctx }: { slot: SeedSlot; games: Map<number, R1Game>; ctx: Ctx }) {
-  if ("seed" in slot) return <SeedLine seed={slot.seed} ctx={ctx} />;
-  return <FirstRoundBox game={games.get(slot.host)!} ctx={ctx} />;
-}
-
-/** Two smallest seeds (bye seeds or round-1 hosts) in a quadrant, e.g. "1/8". */
-const quadrantName = (q: SeedSlot[]) =>
-  q
-    .map((s) => ("seed" in s ? s.seed : s.host))
-    .sort((a, b) => a - b)
-    .slice(0, 2)
-    .join("/");
 
 function TeamDialog({ row, games, teams, benchmark, onClose }: { row: PsiRow; games: PsiGameRow[]; teams: Teams; benchmark: number | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -216,18 +158,17 @@ export function PsiPlayoff({ data }: { data: PsiPageData }) {
     if (seed <= bracket.byes) return "bye";
     return bracket.firstRound.some((g) => g.host === seed) ? "host R1" : "road R1";
   };
-  const ctx: Ctx = {
-    teams,
-    field: selection.field,
-    row,
-    champBid: selection.championBids,
-    swapped: new Set(bracket?.swapped ?? []),
-    conference: selection.conference,
-    onOpen: setOpen,
-    fmtPsi,
+  const bracketTeam = (seed: number): BracketTeam | undefined => {
+    const id = selection.field[seed - 1];
+    if (id === undefined) return undefined;
+    const r = row.get(id);
+    return {
+      id,
+      ...teamInfo(teams, id),
+      title: r ? `${r.wins}-${r.losses} · ${short(selection.conference.get(id))} · PSI ${fmtPsi(r.psi)}` : undefined,
+      badge: selection.championBids.has(id) ? { label: "Champ", title: "Conference champion bid", tone: "up" } : undefined,
+    };
   };
-  const r1 = new Map((bracket?.firstRound ?? []).map((g) => [g.host, g]));
-  const quads = bracket ? quadrants(bracket.slots) : [];
 
   // Bids per conference.
   const bids = new Map<string, number>();
@@ -446,48 +387,7 @@ export function PsiPlayoff({ data }: { data: PsiPageData }) {
             Only {fieldCount} teams are rated with these settings, not enough for a {config.fieldSize}-team field. Check more panel models.
           </Card>
         ) : (
-          <>
-            <div className="grid gap-3 lg:grid-cols-2">
-              {quads.map((q, qi) => {
-                const pairs: [SeedSlot, SeedSlot][] = [];
-                for (let i = 0; i + 1 < q.length; i += 2) pairs.push([q[i], q[i + 1]]);
-                return (
-                  <Card key={qi} className="p-3">
-                    <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
-                      {quadrantName(q)} quadrant <span className="font-normal normal-case">· winner plays in a neutral-site quarterfinal</span>
-                    </p>
-                    {pairs.map(([a, b], i) => (
-                      <div key={i} className={i > 0 ? "mt-2 border-t border-line pt-2" : ""}>
-                        <p className="text-[11px] font-medium text-muted">
-                          Round 2{"seed" in a ? ` · campus of seed ${a.seed}` : ""}
-                        </p>
-                        <SlotView slot={a} games={r1} ctx={ctx} />
-                        <SlotView slot={b} games={r1} ctx={ctx} />
-                      </div>
-                    ))}
-                  </Card>
-                );
-              })}
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <Card className="p-3 text-sm">
-                <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Semifinal · neutral</p>
-                <p className="mt-1">
-                  {quadrantName(quads[0])} quadrant winner vs {quadrantName(quads[1])} quadrant winner
-                </p>
-              </Card>
-              <Card className="p-3 text-sm">
-                <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Semifinal · neutral</p>
-                <p className="mt-1">
-                  {quadrantName(quads[2])} quadrant winner vs {quadrantName(quads[3])} quadrant winner
-                </p>
-              </Card>
-              <Card className="p-3 text-sm">
-                <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Final · neutral</p>
-                <p className="mt-1">Semifinal winners</p>
-              </Card>
-            </div>
-          </>
+          <PlayoffBracket slots={drawnSlots(bracket)} team={bracketTeam} onOpen={setOpen} campusRounds={byes ? 2 : 1} neutralFrom={4} />
         )}
       </section>
 
