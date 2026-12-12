@@ -36,8 +36,23 @@ export function HomePlayoffs({ models, summaries, selected }: Props & { selected
   return (
     <section aria-labelledby="playoff-picker">
       <h2 id="playoff-picker" className="sr-only">Playoff models</h2>
-      <div role="radiogroup" aria-label="Playoff model" className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-        <div className="flex gap-2 whitespace-nowrap sm:flex-wrap">
+      {/* Phones get a dropdown (no sideways scrolling, Nick 2026-12-11); buttons from `sm` up. */}
+      <label className="mb-4 flex flex-col gap-1 sm:hidden">
+        <span className="text-xs text-muted">Playoff model</span>
+        <select
+          value={slug}
+          onChange={(e) => choose(e.target.value)}
+          className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base font-medium hover:border-muted"
+        >
+          {offered.map((m) => (
+            <option key={m.slug} value={m.slug}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div role="radiogroup" aria-label="Playoff model" className="mb-4 hidden sm:block">
+        <div className="flex flex-wrap gap-2">
           {offered.map((m) => {
             const on = m.slug === slug;
             return (

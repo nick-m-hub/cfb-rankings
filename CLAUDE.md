@@ -95,6 +95,7 @@ This is Next 16 / React 19 with breaking changes from older versions. Per AGENTS
 ## Homepage (`/`, `lib/home/`, `components/HomePlayoffs.tsx`, `components/HomeRankings.tsx`)
 
 - 2026-12-11 (Nick): the homepage is a playoff model picker (one button per `PLAYOFF_MODELS` entry) over a preview of the chosen model's newest field: top 6 seeds (bye/champion chips), last 2 in / first 2 out (Coefficient Playoff: bids by conference instead), and how many of the committee's top 12 made it plus its top-25 teams left out (our résumé rank when there's no committee ranking that week), and the G6 count. Below it, the blend slider over our top 10, linking to `/rankings?blend=`. **PSI 24 is the default** (`DEFAULT_HOME_MODEL`); others are `/?model=<slug>`, read client-side under Suspense so the page stays prerendered.
+- Phones pick the model from a dropdown, `sm` and up from buttons (Nick, 2026-12-11). The site-wide share image (`app/opengraph-image.tsx`) is the homepage pitch with the registry's model labels as chips, the default model highlighted; keep the chips on one row when adding a model.
 - `getHomeData` (`lib/home/data.ts`) runs each engine once on the server with default settings and ships only the summaries (`summarizeField`, pure, tested). A new model needs a summary function there too, or it won't show on the homepage. The cron route revalidates `/`.
 
 ## Playoff Models (`/playoff-models`, `lib/playoff-models/registry.ts`)

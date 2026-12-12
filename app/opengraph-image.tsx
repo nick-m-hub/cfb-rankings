@@ -1,12 +1,15 @@
 import { ImageResponse } from "next/og";
 import { LogoMark } from "@/components/LogoMark";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { PLAYOFF_MODELS } from "@/lib/playoff-models/registry";
+import { SITE_NAME } from "@/lib/site";
+import { DEFAULT_HOME_MODEL } from "@/lib/home/summary";
 
-export const alt = `${SITE_NAME}: college football power rankings`;
+export const alt = `${SITE_NAME}: what would the College Football Playoff look like without a committee?`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** Share preview for every page (pages without their own image inherit the root one). */
+/** Share preview for every page (pages without their own image inherit the root one). Matches the homepage's
+ * playoff what-if pitch (Nick, 2026-12-11); the model chips come from the registry. */
 export default function OpengraphImage() {
   return new ImageResponse(
     (
@@ -17,36 +20,39 @@ export default function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          padding: "0 96px",
+          padding: "0 88px",
           background: "#fbfaf8",
           color: "#16181d",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 32 }}>
-          <LogoMark size={144} />
-          <div style={{ fontSize: 96, fontWeight: 700, letterSpacing: -2 }}>{SITE_NAME}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          <LogoMark size={64} />
+          <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>{SITE_NAME}</div>
         </div>
-        <div style={{ marginTop: 40, fontSize: 38, color: "#5d6470", maxWidth: 900, lineHeight: 1.35 }}>
-          {SITE_DESCRIPTION}
+        <div style={{ marginTop: 44, fontSize: 76, fontWeight: 700, letterSpacing: -2, lineHeight: 1.08, maxWidth: 1000 }}>
+          What would the playoff look like without a committee?
         </div>
-        <div style={{ display: "flex", alignItems: "center", marginTop: 56, gap: 20, fontSize: 26, color: "#5d6470" }}>
-          <span>Most deserving</span>
-          <div style={{ display: "flex", position: "relative", width: 420, height: 10, borderRadius: 5, background: "#e4e2dd" }}>
-            <div style={{ width: 210, height: 10, borderRadius: 5, background: "#1d4ed8" }} />
-            <div
-              style={{
-                position: "absolute",
-                left: 194,
-                top: -11,
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                background: "#ffffff",
-                border: "4px solid #1d4ed8",
-              }}
-            />
-          </div>
-          <span>Best team</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 48 }}>
+          {PLAYOFF_MODELS.map((m) => {
+            const on = m.slug === DEFAULT_HOME_MODEL;
+            return (
+              <div
+                key={m.slug}
+                style={{
+                  display: "flex",
+                  padding: "8px 18px",
+                  borderRadius: 999,
+                  fontSize: 21,
+                  fontWeight: 600,
+                  border: `2px solid ${on ? "#16181d" : "#e4e2dd"}`,
+                  background: on ? "#16181d" : "#ffffff",
+                  color: on ? "#fbfaf8" : "#5d6470",
+                }}
+              >
+                {m.label}
+              </div>
+            );
+          })}
         </div>
       </div>
     ),
