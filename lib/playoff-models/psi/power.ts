@@ -1,11 +1,11 @@
 // PSI power score: the median z-score across a panel of independent computer ratings, so no single model
-// dominates. Pure.
+// dominates. The Bubble Playoff can use the average instead. Pure.
 
 import type { PanelModel } from "./config";
 import { mean, median, sd, zScores } from "./stats";
 
 export interface PowerTeam {
-  /** Median panel z (null if fewer than `minModels` models rate the team). */
+  /** Median (or mean, see `combine`) panel z (null if fewer than `minModels` models rate the team). */
   powerZ: number | null;
   /** powerZ on the Open SRS points scale: powerZ · sd(Open SRS) + mean(Open SRS). */
   powerPts: number | null;
@@ -33,6 +33,7 @@ export function powerScores(
   panel: readonly PanelModel[],
   openSrs: ReadonlyMap<number, number>,
   minModels: number,
+  combine: "median" | "mean" = "median",
 ): PowerResult {
   const fbs = new Set(fbsIds);
   const models = panel.filter((m) => [...(ratings.get(m)?.keys() ?? [])].some((id) => fbs.has(id)));
@@ -59,7 +60,7 @@ export function powerScores(
       else z[m] = v;
     }
     const vals = Object.values(z) as number[];
-    const powerZ = vals.length >= minModels ? median(vals) : null;
+    const powerZ = vals.length >= minModels ? (combine === "mean" ? mean(vals) : median(vals)) : null;
     teams.set(id, { powerZ, powerPts: powerZ === null ? null : powerZ * scaleSd + scaleMean, z, missing });
   }
   return { teams, models, ranks };

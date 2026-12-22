@@ -50,6 +50,12 @@ export const PLAYOFF_MODELS: readonly PlayoffModel[] = [
     title: "Selection Sunday Playoff",
     description: "Picked the way college basketball fills its bracket: every champion in, at-large teams by a football NET, quadrants and team sheets, four regions on the S-curve and a First Four.",
   },
+  {
+    slug: "wab",
+    label: "WAB",
+    title: "Bubble Playoff",
+    description: "Wins above bubble picks the teams and the median of several computer ratings seeds them. 24 teams, or 28 with a play-in on Army–Navy day.",
+  },
 ];
 
 export const PLAYOFF_MODELS_PATH = "/playoff-models";

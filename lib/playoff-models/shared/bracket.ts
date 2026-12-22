@@ -37,18 +37,23 @@ export interface SeededBracket {
   swapped: number[];
 }
 
+/** A seed's conference, or both teams' conferences for a line a play-in game will fill (either could clash). */
+export type LineConference = string | null | readonly (string | null)[];
+
+function sharesConference(a: LineConference, b: LineConference): boolean {
+  const list = (c: LineConference) => (typeof c === "string" || c === null ? [c] : c);
+  return list(a).some((c) => c !== null && list(b).includes(c));
+}
+
 export function avoidConference(
   pairs: readonly [number, number][],
-  conferenceOf: (seed: number) => string | null,
+  conferenceOf: (seed: number) => LineConference,
   maxDistance: number,
 ): { placed: Map<number, number>; unresolved: Set<number> } {
   const placed = new Map(pairs.map(([, lo]) => [lo, lo])); // slot -> seed placed there
   const hostOf = new Map(pairs.map(([hi, lo]) => [lo, hi]));
   const slotOf = (seed: number) => [...placed].find(([, s]) => s === seed)?.[0];
-  const clash = (a: number, b: number) => {
-    const c = conferenceOf(a);
-    return c !== null && c === conferenceOf(b);
-  };
+  const clash = (a: number, b: number) => sharesConference(conferenceOf(a), conferenceOf(b));
   const unresolved = new Set<number>();
   for (const [hi, slot] of [...pairs].sort((a, b) => a[0] - b[0])) {
     const team = placed.get(slot)!;
@@ -78,7 +83,7 @@ export function avoidConference(
 export function buildSeededBracket(
   fieldSize: number,
   byes: number,
-  conferenceOf: (seed: number) => string | null,
+  conferenceOf: (seed: number) => LineConference,
   opts: { avoid: boolean; maxDistance: number },
 ): SeededBracket {
   const pairs = firstRoundPairs(fieldSize, byes);
@@ -89,8 +94,7 @@ export function buildSeededBracket(
     : { placed: new Map(pairs.map(([, lo]) => [lo, lo])), unresolved: new Set<number>() };
   const firstRound: R1Game[] = pairs.map(([hi, lo]) => {
     const visitor = placed.get(lo)!;
-    const c = conferenceOf(hi);
-    return { host: hi, slot: lo, visitor, swapped: visitor !== lo, sameConference: unresolved.has(hi) || (c !== null && c === conferenceOf(visitor)) };
+    return { host: hi, slot: lo, visitor, swapped: visitor !== lo, sameConference: unresolved.has(hi) || sharesConference(conferenceOf(hi), conferenceOf(visitor)) };
   });
   const slots: SeedSlot[] = bracketOrder(nSlots).map((k) => (k <= byes ? { seed: k } : { host: k }));
   return { fieldSize, byes, firstRound, slots, swapped: firstRound.filter((g) => g.swapped).map((g) => g.visitor) };

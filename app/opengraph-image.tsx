@@ -32,7 +32,7 @@ export default function OpengraphImage() {
         <div style={{ marginTop: 44, fontSize: 76, fontWeight: 700, letterSpacing: -2, lineHeight: 1.08, maxWidth: 1000 }}>
           What would the playoff look like without a committee?
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 48 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 48 }}>
           {PLAYOFF_MODELS.map((m) => {
             const on = m.slug === DEFAULT_HOME_MODEL;
             return (
@@ -40,9 +40,9 @@ export default function OpengraphImage() {
                 key={m.slug}
                 style={{
                   display: "flex",
-                  padding: "8px 18px",
+                  padding: "8px 14px",
                   borderRadius: 999,
-                  fontSize: 21,
+                  fontSize: 19,
                   fontWeight: 600,
                   border: `2px solid ${on ? "#16181d" : "#e4e2dd"}`,
                   background: on ? "#16181d" : "#ffffff",

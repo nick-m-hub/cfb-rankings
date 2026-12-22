@@ -260,6 +260,19 @@ export default async function Methodology() {
         in for it.
       </p>
 
+      <h2>Bubble Playoff</h2>
+      <p>
+        The <Link href="/playoff-models/wab">Bubble Playoff</Link> separates getting in from seeding. Wins above bubble
+        (WAB) picks the field: each game&apos;s result minus the chance the 24th-best team would win it at the same site,
+        added up. That is the Most Deserving score above. The six best conference champions by WAB are guaranteed a
+        spot (adjustable) and the rest go by WAB. Seeds ignore WAB and use the same rating panel as PSI 24, by the median
+        or the average z-score. With 28 teams, the bottom eight by WAB play in on Army&ndash;Navy day (21st hosts 28th,
+        down to 24th hosts 25th) for seeds 21&ndash;24. The field is set after conference title weekend, before the
+        Army&ndash;Navy result. Across 2014&ndash;2026 it shares about 22.5 of 24 teams with Pairwise and 22 with PSI 24,
+        but shared teams sit about five and three seeds apart. Past seasons use end-of-season SP+, FPI, SRS and CORE
+        values for seeding.
+      </p>
+
       <h2>Fine print</h2>
       <p>
         A team&apos;s best win and worst loss are the best team it beat and the worst team it lost to, judged by our

@@ -23,6 +23,9 @@ import { runPairwisePlayoff } from "../playoff-models/pairwise/run";
 import { BYES as PSI_BYES, PSI_DEFAULTS, type PanelModel } from "../playoff-models/psi/config";
 import { getPsiPageData, getPsiSeasons } from "../playoff-models/psi/data";
 import { runPsiPlayoff } from "../playoff-models/psi/run";
+import { BYES as WAB_BYES } from "../playoff-models/wab/config";
+import { getWabPageData, getWabSeasons } from "../playoff-models/wab/data";
+import { runWabPlayoff } from "../playoff-models/wab/run";
 import { summarizeField, type ModelSummary, type SummaryInput } from "./summary";
 
 /** Lines 1–2 of four regions skip round 1 on the Selection Sunday seed list. */
@@ -158,6 +161,25 @@ async function basketball(): Promise<ModelSummary | null> {
   });
 }
 
+async function wab(): Promise<ModelSummary | null> {
+  const [season] = await getWabSeasons();
+  const data = season === undefined ? null : await getWabPageData(season, null);
+  if (!data) return null;
+  const ratings = new Map(Object.entries(data.ratings).map(([m, r]) => [m as PanelModel, num(r)]));
+  const { selection, lines } = runWabPlayoff({ ...data, wab: num(data.wab), ratings });
+  return summarizeField({
+    slug: "wab",
+    ...data,
+    seeds: lines.map(([id]) => id),
+    field: selection.field,
+    byes: WAB_BYES,
+    champions: selection.championBids,
+    lastIn: selection.lastIn,
+    firstOut: selection.firstOut,
+    ...(await comparison(data.season, data.week)),
+  });
+}
+
 async function uefa(): Promise<ModelSummary | null> {
   const [season] = await getCoefficientSeasons();
   const data = season === undefined ? null : await getCoefficientData(season);
@@ -188,7 +210,7 @@ export async function getHomeData(): Promise<HomeData> {
   "use cache";
   cacheLife("max");
   cacheTag(RANKINGS_TAG);
-  const summaries = await Promise.all([uefa(), npi(), psi(), pairwise(), fcs(), basketball()]);
+  const summaries = await Promise.all([uefa(), npi(), psi(), pairwise(), fcs(), basketball(), wab()]);
   const models: Record<string, ModelSummary> = {};
   for (const s of summaries) if (s) models[s.slug] = s;
   const latest = await getLatestWeek();
