@@ -1,5 +1,5 @@
 // Vercel Cron target (see vercel.json). Vercel sends `Authorization: Bearer $CRON_SECRET`.
-// Snapshots the current week: ingest -> compute -> on-demand revalidation. All writes are upserts.
+// Snapshots the current week and recomputes the one before: ingest -> compute -> on-demand revalidation. All writes are upserts.
 
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -7,8 +7,9 @@ import { RANKINGS_TAG } from "@/lib/rankings/data";
 import { createCfbdClient } from "@/lib/cfbd/client";
 import { computeAndStoreWeek } from "@/lib/compute/run";
 import { createAdminDb } from "@/lib/ingest/db";
+import { loadModelSeason } from "@/lib/models/run";
 import { ingestSeason, SeasonUnmatchedError } from "@/lib/ingest/season";
-import { buildWeekMap, currentStoredWeek, seasonForDate } from "@/lib/ingest/weeks";
+import { buildWeekMap, currentStoredWeek, seasonForDate, weeksToRefresh } from "@/lib/ingest/weeks";
 
 export const maxDuration = 300;
 
@@ -34,10 +35,13 @@ export async function GET(request: Request) {
     const week = currentStoredWeek(calendar, buildWeekMap(calendar), now);
     if (week === null) return Response.json({ skipped: "offseason", season });
 
-    // Stats for this week and last, so late corrections to last week's numbers are picked up.
-    const statsWeeks = [week - 1, week].filter((w) => w >= 1);
-    const counts = await ingestSeason({ cfbd, db, season, weeks: [week], statsWeeks, updateTeamMeta: true, log: console.log });
-    const composite = await computeAndStoreWeek(db, season, week);
+    // Stats and our models for this week and last, so late games and corrections are picked up. Outside ratings are
+    // written for this week only: most have no weekly history, so last week's snapshot must not be overwritten.
+    const refresh = weeksToRefresh(week);
+    const counts = await ingestSeason({ cfbd, db, season, weeks: [week], statsWeeks: refresh, updateTeamMeta: true, log: console.log });
+    const model = await loadModelSeason(db, season);
+    const composites = [];
+    for (const w of refresh) composites.push(await computeAndStoreWeek(db, season, w, { model }));
 
     revalidateTag(RANKINGS_TAG, { expire: 0 });
     revalidatePath("/");
@@ -64,7 +68,7 @@ export async function GET(request: Request) {
     revalidatePath("/playoff-models/wab/[season]/[week]", "page");
 
     console.log(`cron ingest ${season} w${week}: ${JSON.stringify({ ...counts, gaps: counts.gaps.length })}`);
-    return Response.json({ season, week, counts, composite, networkCalls: cfbd.stats.networkCalls });
+    return Response.json({ season, week, counts, composites, networkCalls: cfbd.stats.networkCalls });
   } catch (err) {
     if (err instanceof SeasonUnmatchedError) {
       console.error(`${err.message}: ${err.unmatched.map((u) => `"${u.name}" (${u.source})`).join(", ")}`);

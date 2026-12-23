@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { CalendarWeek } from "../cfbd/types";
-import { buildWeekMap, currentStoredWeek, seasonForDate } from "./weeks";
+import { buildWeekMap, currentStoredWeek, seasonForDate, weeksToRefresh } from "./weeks";
 
 const wk = (week: number, seasonType: string, start: string, end: string): CalendarWeek => ({
   season: 2025, week, seasonType, startDate: `${start}T08:00:00.000Z`, endDate: `${end}T07:59:00.000Z`,
@@ -24,5 +24,15 @@ describe("currentStoredWeek", () => {
   it("attributes January to the prior season", () => {
     assert.equal(seasonForDate(new Date("2026-01-05T00:00:00Z")), 2025);
     assert.equal(seasonForDate(new Date("2026-09-05T00:00:00Z")), 2026);
+  });
+});
+
+describe("weeksToRefresh", () => {
+  it("covers the week before, so the postseason refresh finishes the last regular week", () => {
+    const current = currentStoredWeek(cal, map, new Date("2025-12-14T10:00:00Z"))!;
+    assert.deepEqual(weeksToRefresh(current), [map.postseason, map.lastRegular]);
+  });
+  it("has nothing before week 1", () => {
+    assert.deepEqual(weeksToRefresh(1), [1]);
   });
 });

@@ -47,6 +47,14 @@ export function seasonForDate(now: Date): number {
   return now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
 }
 
+/**
+ * Stored weeks each refresh recomputes: the current one, then the one before it. Games can finish after a week's last
+ * refresh: Army–Navy is in the last regular week, but the next refresh after it already counts as the postseason week.
+ */
+export function weeksToRefresh(week: number): number[] {
+  return [week, week - 1].filter((w) => w >= 1);
+}
+
 const DAY_MS = 86_400_000;
 
 /**
