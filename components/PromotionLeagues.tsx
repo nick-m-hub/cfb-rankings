@@ -453,11 +453,11 @@ function Point({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Collapsed by default; a native <details>, so it works by keyboard and before the page's scripts load. */
+/** Open by default (Nick, 2026-12-22); a native <details>, so it works by keyboard and before the page's scripts load. */
 function HowItWorks({ swaps, stats }: { swaps: number; stats: SwapStats }) {
   const list = "mt-2 list-disc space-y-2 pl-5";
   return (
-    <details className="group mb-8 rounded-xl border border-line bg-surface">
+    <details open className="group mb-8 rounded-xl border border-line bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold hover:bg-ink/[0.03] sm:px-5 [&::-webkit-details-marker]:hidden">
         How it works and why it&apos;s a good model
         <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-muted transition group-open:rotate-180">
