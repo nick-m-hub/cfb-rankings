@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PromotionConferences, PromotionConferencesFromUrl } from "@/components/PromotionConferences";
 import { PromotionTabs } from "@/components/PromotionTabs";
 import { PageHeader } from "@/components/ui";
-import { getPromotionData, getPromotionSeasons, getSimulation } from "@/lib/promotion/data";
+import { getPromotionData, getPromotionSeasons, getLinkedSimulation } from "@/lib/promotion/data";
 import { LINKED_SWAPS } from "@/lib/promotion/linked";
 
 export async function ConferencesView({ season }: { season?: number }) {
@@ -11,7 +11,7 @@ export async function ConferencesView({ season }: { season?: number }) {
   if (!data || seasons.length === 0) return <p>No data yet. Run the backfill.</p>;
   const s = season ?? seasons[0];
   if (!seasons.includes(s)) notFound();
-  const simulation = await getSimulation(s);
+  const simulation = await getLinkedSimulation(s);
   return (
     <>
       <PromotionTabs current="conferences" />

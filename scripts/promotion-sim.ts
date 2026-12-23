@@ -1,14 +1,39 @@
 // Usage: npm run promotion-sim
-// Writes lib/promotion/simulation.json: ratings, real games and odds for Linked Conferences' simulated schedules.
-// Run it when a regular season ends, or after recomputing old seasons. Reads the database, no API calls (~1 minute).
+// Writes lib/promotion/simulation.json: ratings, real games and odds for the promotion pages' simulated schedules.
+// Run it when a regular season ends, or after recomputing old seasons. Reads the database, no API calls. Each swaps setting is
+// played in a process of its own, on half the machine's cores (~1 minute).
 
+import { fork } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { fileURLToPath } from "node:url";
 import { createAdminDb } from "../lib/ingest/db";
 import { loadPsiSeason } from "../lib/playoff-models/psi/load";
-import { FROZEN_SEASONS, START_SEASON } from "../lib/promotion/config";
+import { FROZEN_SEASONS, LEAGUE_SWAPS, START_SEASON, type SwapRange } from "../lib/promotion/config";
 import { LINKED_SWAPS } from "../lib/promotion/linked";
-import { loadSeasonInput, loadSimSeason } from "../lib/promotion/load";
-import { SIM, upperOdds, type SimData, type SimulationFile } from "../lib/promotion/simulate";
+import type { ReplayInput } from "../lib/promotion/engine";
+import { loadSeasonInput, loadSimSeason, loadStartRatings } from "../lib/promotion/load";
+import { SIM, leagueOdds, upperOdds, type LeagueOdds, type SimData, type SimulationFile, type UpperOdds } from "../lib/promotion/simulate";
+
+interface Job {
+  kind: "odds" | "leagueOdds";
+  swaps: number;
+}
+type Message = Job & { input: ReplayInput; sim: SimData };
+
+const play = ({ kind, swaps, input, sim }: Message) => (kind === "odds" ? upperOdds(input, sim, swaps) : leagueOdds(input, sim, swaps));
+
+const inProcess = (message: Message) =>
+  new Promise<UpperOdds | LeagueOdds>((resolve, reject) => {
+    const child = fork(fileURLToPath(import.meta.url), ["--job"]);
+    child.once("message", (odds) => resolve(odds as UpperOdds | LeagueOdds));
+    child.once("error", reject);
+    // After a normal finish the promise is already settled.
+    child.once("exit", (code) => reject(new Error(`${message.kind} at ${message.swaps} swaps stopped early (exit ${code})`)));
+    child.send(message);
+  });
+
+const jobs = (kind: Job["kind"], { min, max }: SwapRange) => Array.from({ length: max - min + 1 }, (_, i): Job => ({ kind, swaps: min + i }));
 
 async function main() {
   const db = createAdminDb();
@@ -27,17 +52,25 @@ async function main() {
       return input;
     }),
   );
-  const seasons = loaded.filter((s) => s !== null);
-  const file: SimulationFile = { data: sim, odds: {} };
-  for (let swaps = LINKED_SWAPS.min; swaps <= LINKED_SWAPS.max; swaps++) {
-    file.odds[swaps] = upperOdds({ seasons, cfbdId }, sim, swaps);
-    console.log(`${swaps} up / ${swaps} down: ${SIM.runs} runs`);
-  }
+  const input: ReplayInput = { start: await loadStartRatings(db), seasons: loaded.filter((s) => s !== null), cfbdId };
+  const file: SimulationFile = { data: sim, odds: {}, leagueOdds: {} };
+  // The leagues take longest, so they go first.
+  const queue = [...jobs("leagueOdds", LEAGUE_SWAPS), ...jobs("odds", LINKED_SWAPS)];
+  const worker = async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      const odds = await inProcess({ ...job, input, sim });
+      Object.assign(file[job.kind], { [job.swaps]: odds });
+      console.log(`${job.kind === "odds" ? "Linked Conferences" : "National Leagues"}, ${job.swaps} up / ${job.swaps} down: ${SIM.runs} runs`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.floor(availableParallelism() / 2)) }, worker));
   writeFileSync(new URL("../lib/promotion/simulation.json", import.meta.url), `${JSON.stringify(file)}\n`);
   console.log(`Wrote seasons ${Object.keys(sim).join(", ")}`);
 }
 
-main().catch((e) => {
-  console.error(e instanceof Error ? e.message : e);
-  process.exit(1);
-});
+if (process.argv.includes("--job")) process.once("message", (m) => process.send!(play(m as Message), () => process.exit(0)));
+else
+  main().catch((e) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });

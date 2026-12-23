@@ -1,13 +1,14 @@
-// Linked Conferences with simulated schedules: every season, each conference in the replay plays a schedule of its own.
-// Two teams that really met that season keep the real result; every other game is simulated from both teams' ratings.
-// Teams are ordered by conference record, then résumé. The next season's conferences depend on the results, so each
-// run is its own history. Pure; the page plays one run in the browser and scripts/promotion-sim.ts plays many for the odds.
+// The promotion replays with simulated schedules: every season, each conference or league in the replay plays a schedule
+// of its own. Two teams that really met that season keep the real result; every other game is simulated from both teams'
+// ratings. Linked Conferences orders teams by conference record, then résumé; National Leagues by résumé, since a team
+// meets only 9 of its 33 rivals. The next season's lineups depend on the results, so each run is its own history. Pure; the page plays one run in the browser and scripts/promotion-sim.ts plays many for the odds.
 // Decisions and checks are in docs/promotion_spec.md.
 
 import { gaussian, normCdf, seededRandom } from "../models/math";
 import { RESUME_PARAMS } from "../models/resume";
 import { SOS_SD } from "../models/sos";
-import { replaySteps, resumeCompare, type Replay, type SeasonPlay, type SeasonTeam } from "./engine";
+import { LEAGUE_NAMES } from "./config";
+import { replaySteps, resumeCompare, type Replay, type ReplayInput, type SeasonInput, type SeasonPlay, type SeasonTeam } from "./engine";
 import { linkedResult, linkedSetup, type LinkedInput, type LinkedReplay } from "./linked";
 
 export const SIM = {
@@ -15,6 +16,8 @@ export const SIM = {
   games: 12,
   /** Conference games: 9 in the upper conferences of these pairs (Big Ten, Pac-12, Big 12), as in real life; 8 elsewhere. */
   nineGamePairs: [0, 2, 3] as readonly number[],
+  /** League games in the National Leagues, as in the biggest real conferences. */
+  leagueGames: 9,
   /** Home-field advantage in points: the average over 8,345 real FBS home games, 2014–2025. */
   hfa: 2.5,
   /** Spread of real margins around the ratings' prediction. */
@@ -39,7 +42,7 @@ export interface PlayedGame {
   away: number;
   neutral: boolean;
   homeWon: boolean;
-  /** Between two teams of the same conference in this run. */
+  /** Between two teams of the same conference (or national league) in this run. */
   conference: boolean;
   /** The real score; missing when the game was simulated. */
   score?: readonly [home: number, away: number];
@@ -55,7 +58,10 @@ export interface LinkedSimulation extends LinkedReplay {
 }
 
 /** Finished seasons with ratings: the ones that can be simulated. */
-export const simulatable = (input: LinkedInput, sim: SimData): LinkedInput => ({ ...input, seasons: input.seasons.filter((s) => s.final && sim[s.season]) });
+export const simulatable = <T extends { seasons: SeasonInput[] }>(input: T, sim: SimData): T => ({ ...input, seasons: input.seasons.filter((s) => s.final && sim[s.season]) });
+
+/** The same run and season always get the same luck. */
+const seasonRandom = (run: number, season: number) => seededRandom(Math.imul(run, 0x9e3779b1) ^ Math.imul(season, 0x85ebca6b));
 
 export function simulateLinked(input: LinkedInput, sim: SimData, { swaps, run }: { swaps: number; run: number }): LinkedSimulation {
   const setup = linkedSetup(simulatable(input, sim));
@@ -65,12 +71,29 @@ export function simulateLinked(input: LinkedInput, sim: SimData, { swaps, run }:
   const schedules = new Map<number, SimSchedule>();
   for (const s of setup.seasons) {
     const conferences = current.flatMap((c, p) => (c.done ? [] : c.value.divisions.map((ids, d) => ({ ids, games: d === 0 && SIM.nineGamePairs.includes(p) ? 9 : 8 }))));
-    const rand = seededRandom(Math.imul(run, 0x9e3779b1) ^ Math.imul(s.season, 0x85ebca6b));
-    const { play, schedule } = playSeason(s.teams, conferences, sim[s.season], cfbd, rand);
+    const { play, schedule } = playSeason(s.teams, conferences, sim[s.season], cfbd, seasonRandom(run, s.season), "record");
     schedules.set(s.season, schedule);
     current = steps.map((g) => g.next(play));
   }
   return { ...linkedResult(setup, current.map((c) => c.value as Replay)), schedules };
+}
+
+export interface LeagueSimulation extends Replay {
+  schedules: Map<number, SimSchedule>;
+}
+
+export function simulateLeagues(input: ReplayInput, sim: SimData, { swaps, run }: { swaps: number; run: number }): LeagueSimulation {
+  const cfbd = (id: number) => input.cfbdId[id] ?? Number.MAX_SAFE_INTEGER;
+  const steps = replaySteps(simulatable(input, sim), { swaps });
+  const schedules = new Map<number, SimSchedule>();
+  let step = steps.next();
+  while (!step.done) {
+    const { input: s, divisions } = step.value;
+    const { play, schedule } = playSeason(s.teams, divisions.map((ids) => ({ ids, games: SIM.leagueGames })), sim[s.season], cfbd, seasonRandom(run, s.season), "resume");
+    schedules.set(s.season, schedule);
+    step = steps.next(play);
+  }
+  return { ...step.value, schedules };
 }
 
 const key = (a: number, b: number) => (a < b ? a * 1e6 + b : b * 1e6 + a);
@@ -103,6 +126,8 @@ export function playSeason(
   sim: SimSeason,
   cfbd: (id: number) => number,
   rand: () => number,
+  /** What orders teams first: conference record (résumé breaks ties) or résumé alone. */
+  order: "record" | "resume",
 ): { play: SeasonPlay; schedule: SimSchedule } {
   const { ratings, fcs } = sim;
   const { real, bubble } = prepare(sim);
@@ -173,7 +198,7 @@ export function playSeason(
   return {
     play: {
       teams,
-      compare: (a, b) => pct(b) - pct(a) || byResume(a, b),
+      compare: order === "resume" ? byResume : (a, b) => pct(b) - pct(a) || byResume(a, b),
       national: new Map([...all].sort(byResume).map((id, i) => [id, i + 1])),
       league: new Map([...totals].map(([id, t]) => [id, [t.cw, t.cl]])),
     },
@@ -277,6 +302,20 @@ export type UpperOdds = Record<number, Record<number, number>>;
 export interface SimulationFile {
   data: SimData;
   odds: Record<number, UpperOdds>;
+  leagueOdds: Record<number, LeagueOdds>;
+}
+/** Share of runs each team spent in each national league, top league first, by season. */
+export type LeagueOdds = Record<number, Record<number, number[]>>;
+
+export function leagueOdds(input: ReplayInput, sim: SimData, swaps: number, runs: number = SIM.runs): LeagueOdds {
+  const counts: LeagueOdds = {};
+  for (let i = 1; i <= runs; i++)
+    for (const s of simulateLeagues(input, sim, { swaps, run: -i }).seasons) {
+      const c = (counts[s.season] ??= {});
+      for (const r of s.divisions.flat()) (c[r.teamId] ??= LEAGUE_NAMES.map(() => 0))[r.division]++;
+    }
+  for (const c of Object.values(counts)) for (const id in c) c[id] = c[id].map((n) => Math.round((n / runs) * 1e3) / 1e3);
+  return counts;
 }
 
 export function upperOdds(input: LinkedInput, sim: SimData, swaps: number, runs: number = SIM.runs): UpperOdds {
@@ -294,7 +333,7 @@ export function upperOdds(input: LinkedInput, sim: SimData, swaps: number, runs:
   return counts;
 }
 
-/** Share of a season's conference games that were simulated. */
+/** Share of a season's conference (or league) games that were simulated. */
 export function simulatedShare({ games }: SimSchedule): number {
   const conference = games.filter((g) => g.conference);
   return conference.length ? conference.filter((g) => !g.score).length / conference.length : 0;

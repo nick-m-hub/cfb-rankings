@@ -310,6 +310,11 @@ export default async function Methodology() {
         A team&apos;s rating comes from its real season, so years in a stronger conference don&apos;t change its recruiting
         or budget here.
       </p>
+      <p>
+        National Leagues can do the same. Each team plays 9 games in the league it has reached and about 12 in all, and
+        more than half of the league games are simulated. The order is still by r&eacute;sum&eacute;, because a team
+        meets only 9 of the 33 others in its league.
+      </p>
 
       <h2>Fine print</h2>
       <p>

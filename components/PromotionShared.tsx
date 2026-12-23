@@ -212,7 +212,7 @@ export function TierTable({
   above,
   below,
   conferenceLabel = "Conference",
-  odds,
+  simulated,
   rows,
   teams,
   onOpen,
@@ -224,12 +224,22 @@ export function TierTable({
   above?: string;
   below?: string;
   conferenceLabel?: string;
-  /** Simulated schedules: share of runs each team spent in the pair's upper conference. Shows conference records too. */
-  odds?: Record<number, number>;
+  /** Simulated schedules: adds each team's record inside the tier and its odds, in place of its real conference. */
+  simulated?: {
+    /** Header of the record inside the tier. */
+    label: string;
+    /** What the table is ordered by. Phones fit two number columns: that record and the odds, or overall record and résumé. */
+    by: "record" | "resume";
+    odds: (teamId: number) => number;
+  };
   rows: DivisionRow[];
   teams: Teams;
   onOpen: (id: number) => void;
 }) {
+  const inside = simulated?.by === "resume" ? "hidden sm:table-cell" : "";
+  const overall = simulated?.by === "record" ? "hidden sm:table-cell" : "";
+  // The last column on screen needs the edge padding.
+  const resumePad = simulated ? (simulated.by === "resume" ? "pr-3 sm:pr-0" : "") : "pr-3";
   return (
     <Card id={id} className="scroll-mt-28 overflow-hidden sm:scroll-mt-20">
       <table className="w-full table-fixed text-sm">
@@ -240,14 +250,14 @@ export function TierTable({
           <tr className="border-b border-line text-left text-xs text-muted">
             <th scope="col" className="w-9 py-1.5 pl-3 font-medium"><span className="sr-only">Finish</span><span aria-hidden>#</span></th>
             <th scope="col" className="py-1.5 pl-1 font-medium">Team</th>
-            {odds ? (
-              <th scope="col" className="w-12 py-1.5 text-right font-medium">Conf.</th>
+            {simulated ? (
+              <th scope="col" className={`${simulated.by === "resume" ? "w-14" : "w-12"} py-1.5 text-right font-medium ${inside}`}>{simulated.label}</th>
             ) : (
               <th scope="col" className="hidden w-28 py-1.5 font-medium sm:table-cell">{conferenceLabel}</th>
             )}
-            <th scope="col" className={`w-14 py-1.5 text-right font-medium ${odds ? "hidden sm:table-cell" : ""}`}>Record</th>
-            <th scope="col" className={`w-16 py-1.5 text-right font-medium ${odds ? "hidden sm:table-cell" : "pr-3"}`}>Résumé</th>
-            {odds && <th scope="col" className="w-16 py-1.5 pr-3 text-right font-medium">Odds</th>}
+            <th scope="col" className={`w-14 py-1.5 text-right font-medium ${overall}`}>Record</th>
+            <th scope="col" className={`w-16 py-1.5 text-right font-medium ${overall} ${resumePad}`}>Résumé</th>
+            {simulated && <th scope="col" className={`w-16 py-1.5 pr-3 text-right font-medium ${inside}`}>Odds</th>}
           </tr>
         </thead>
         <tbody>
@@ -257,11 +267,11 @@ export function TierTable({
             return [
               zoneStart && (
                 <tr key={`zone-${r.move}`} className={zone}>
-                  {/* The conference column is hidden on phones, so a full-width colSpan would add an empty column there (record and résumé instead with odds). */}
+                  {/* The conference column is hidden on phones, so a full-width colSpan would add an empty column there (two of the number columns when simulated). */}
                   <th scope="rowgroup" colSpan={4} className={`px-3 pt-2 pb-0.5 text-left text-xs font-semibold ${r.move === "up" ? "text-up" : "text-down"}`}>
                     {r.move === "up" ? `↑ Promotion to ${above}` : `↓ Relegation to ${below}`}
                   </th>
-                  <td colSpan={odds ? 2 : 1} className="hidden sm:table-cell" />
+                  <td colSpan={simulated ? 2 : 1} className="hidden sm:table-cell" />
                 </tr>
               ),
               <tr key={r.teamId} className={`border-b border-line/60 last:border-0 ${zone}`}>
@@ -272,14 +282,14 @@ export function TierTable({
                     {r.arrival && <ArrivalMark arrival={r.arrival} />}
                   </span>
                 </td>
-                {odds ? (
-                  <td className="py-1 text-right tabular-nums">{r.league?.join("-")}</td>
+                {simulated ? (
+                  <td className={`py-1 text-right tabular-nums ${inside}`}>{r.league?.join("-")}</td>
                 ) : (
                   <td className="hidden truncate py-1 pr-2 text-xs text-muted sm:table-cell">{short(r.conference)}</td>
                 )}
-                <td className={`py-1 text-right tabular-nums ${odds ? "hidden sm:table-cell" : ""}`}>{rec(r)}</td>
-                <td className={`py-1 text-right text-muted tabular-nums ${odds ? "hidden sm:table-cell" : "pr-3"}`}>#{r.nationalRank}</td>
-                {odds && <td className="py-1 pr-3 text-right tabular-nums">{percent(odds[r.teamId] ?? 0)}</td>}
+                <td className={`py-1 text-right tabular-nums ${overall}`}>{rec(r)}</td>
+                <td className={`py-1 text-right text-muted tabular-nums ${overall} ${resumePad}`}>#{r.nationalRank}</td>
+                {simulated && <td className={`py-1 pr-3 text-right tabular-nums ${inside}`}>{percent(simulated.odds(r.teamId))}</td>}
               </tr>,
             ];
           })}

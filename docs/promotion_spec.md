@@ -74,7 +74,8 @@ mattered; top 4 + 4 leaves out 36, about 3 a season.
 
 ### Simulated schedules
 
-Decided with Nick, 2026-12-22: a "Real results / Simulated schedule" switch on Linked Conferences (`?schedule=simulated&run=2`).
+Decided with Nick, 2026-12-22: a "Real results / Simulated schedule" switch on Linked Conferences (`?schedule=simulated&run=2`);
+National Leagues has the same switch since 2026-12-23 (below).
 
 - **Schedule:** 9 conference games in the Big Ten, Pac-12 and Big 12, 8 elsewhere; 12 games in all (now and then 11, when
   an odd team is left over). No conference title games.
@@ -97,3 +98,9 @@ teams go straight back down (19% on real results); 46 climbers on average (45). 
 one by résumé in 99% of swaps.
 
 Limits: ratings come from the real season, so a different conference doesn't change recruiting or money.
+
+**National Leagues** (2026-12-23, asked for by Nick; the choices below are Claude's defaults, open to change): same ratings, kept
+real games, FCS games and runs. 9 league games of 12. Order stays résumé, not league record: a team meets only 9 of its 33
+rivals, so equal league records can hide very different schedules. The odds are the share of 500 other runs in each
+league. Over 100 runs at 6 swaps: 56-60% of league games are simulated in every season (league mates rarely met, even in 2014);
+19% of promoted teams go straight back down (17% on real results); 65 teams reach the Premier (68).

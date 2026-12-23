@@ -7,15 +7,18 @@ import { FROZEN_SEASONS, PLAYOFF, START_SEASON, parseSwaps } from "@/lib/promoti
 import { LINKED_SWAPS, PAIRS, SPOTS_PER_CONFERENCE, buildLinkedPlayoff, replayLinked, type LinkedStats } from "@/lib/promotion/linked";
 import type { Simulation } from "@/lib/promotion/data";
 import { promotionHref } from "@/lib/promotion/registry";
-import { SIM, parseRun, simulateLinked, simulatedShare, type SimSchedule } from "@/lib/promotion/simulate";
-import { FrozenSeason, HowPanel, MoveList, PlayoffSection, Point, SeasonControls, TeamDialog, TeamButton, TierTable, useSwaps, type PromotionProps, type Teams, type TierLabel } from "./PromotionShared";
-import { Button, Card } from "./ui";
+import { SIM, simulateLinked } from "@/lib/promotion/simulate";
+import { FrozenSeason, HowPanel, MoveList, PlayoffSection, Point, SeasonControls, TeamDialog, TierTable, useSwaps, type PromotionProps, type TierLabel } from "./PromotionShared";
+import { NotSimulated, REAL_RESULTS, ScheduleControls, TeamSchedule, parseSchedule, useSchedule, type GameLabels, type Schedule } from "./PromotionSimulation";
+import { Card } from "./ui";
 
 const PATH = promotionHref("conferences");
 const TIERS: TierLabel[][] = PAIRS.map((pair) => pair.map(({ name, short }) => ({ name, short, the: true })));
+const GAMES: GameLabels = { inside: "Conference", outside: "Non-conf.", games: "conference games", own: "their own conference", real: "whatever conference it's in here" };
 
 interface Props extends PromotionProps {
-  simulation: Simulation;
+  /** Odds: share of runs in the power conference. */
+  simulation: Simulation<number>;
 }
 
 export function PromotionConferencesFromUrl(props: Props) {
@@ -24,8 +27,7 @@ export function PromotionConferencesFromUrl(props: Props) {
     <PromotionConferences
       {...props}
       initialSwaps={parseSwaps(q.get("swaps"), LINKED_SWAPS)}
-      initialSimulated={q.get("schedule") === "simulated"}
-      initialRun={parseRun(q.get("run"))}
+      initialSchedule={parseSchedule(q)}
     />
   );
 }
@@ -36,28 +38,12 @@ export function PromotionConferences({
   season,
   simulation,
   initialSwaps,
-  initialSimulated = false,
-  initialRun = 1,
-}: Props & { initialSwaps: number; initialSimulated?: boolean; initialRun?: number }) {
+  initialSchedule = REAL_RESULTS,
+}: Props & { initialSwaps: number; initialSchedule?: Schedule }) {
   const { teams } = data;
   const [swaps, setSwaps] = useSwaps(initialSwaps, LINKED_SWAPS);
-  const [{ simulated, run }, setSchedule] = useState({ simulated: initialSimulated, run: initialRun });
+  const { simulated, run, change, query } = useSchedule(initialSchedule, swaps, LINKED_SWAPS);
   const [open, setOpen] = useState<number | null>(null);
-
-  function changeSchedule(next: { simulated: boolean; run: number }) {
-    setSchedule(next);
-    const url = new URL(window.location.href);
-    if (next.simulated) url.searchParams.set("schedule", "simulated");
-    else url.searchParams.delete("schedule");
-    if (next.simulated && next.run > 1) url.searchParams.set("run", String(next.run));
-    else url.searchParams.delete("run");
-    window.history.replaceState(null, "", url);
-  }
-  const params = new URLSearchParams();
-  if (swaps !== LINKED_SWAPS.default) params.set("swaps", String(swaps));
-  if (simulated) params.set("schedule", "simulated");
-  if (simulated && run > 1) params.set("run", String(run));
-  const query = params.size ? `?${params}` : "";
 
   const { result, schedule } = useMemo(() => {
     const cfbdId = Object.fromEntries(Object.entries(data.teams).map(([id, t]) => [id, t.cfbdId]));
@@ -73,7 +59,7 @@ export function PromotionConferences({
   return (
     <div>
       <SeasonControls path={PATH} range={LINKED_SWAPS} unit="linked conferences" seasons={seasons} season={season} swaps={swaps} onSwaps={setSwaps} query={query} />
-      <ScheduleControls simulated={simulated} run={run} season={season} schedule={schedule} onChange={changeSchedule} />
+      <ScheduleControls simulated={simulated} run={run} season={season} schedule={schedule} labels={GAMES} onChange={change} />
       <HowItWorks swaps={swaps} stats={result.stats} simulated={simulated} />
 
       {shown && playoff ? (
@@ -137,7 +123,7 @@ export function PromotionConferences({
                       above={TIERS[p][0].name}
                       below={TIERS[p][1].name}
                       conferenceLabel="Real conf."
-                      odds={simulated ? simulation.odds[swaps] : undefined}
+                      simulated={simulated ? { label: "Conf.", by: "record", odds: (id) => simulation.odds[swaps]?.[id] ?? 0 } : undefined}
                       rows={rows}
                       teams={teams}
                       onOpen={setOpen}
@@ -153,10 +139,7 @@ export function PromotionConferences({
           </section>
         </>
       ) : simulated && !FROZEN_SEASONS.includes(season) ? (
-        <Card className="p-5">
-          <h2 className="font-display text-2xl font-semibold">{season} isn&apos;t simulated yet</h2>
-          <p className="mt-2 max-w-2xl text-sm text-muted">Schedules are simulated after the regular season ends. Until then, pick an earlier season or switch to real results.</p>
-        </Card>
+        <NotSimulated season={season} />
       ) : (
         <FrozenSeason season={season} path={PATH} query={query} />
       )}
@@ -172,94 +155,10 @@ export function PromotionConferences({
           sizes={new Map(result.seasons.map((s) => [s.season, s.pairs[openPair].map((rows) => rows.length)]))}
           onClose={() => setOpen(null)}
         >
-          {schedule && <TeamSchedule id={open} season={season} schedule={schedule} teams={teams} onOpen={setOpen} />}
+          {schedule && <TeamSchedule id={open} season={season} schedule={schedule} teams={teams} labels={GAMES} onOpen={setOpen} />}
         </TeamDialog>
       )}
     </div>
-  );
-}
-
-function ScheduleControls({ simulated, run, season, schedule, onChange }: { simulated: boolean; run: number; season: number; schedule?: SimSchedule; onChange: (next: { simulated: boolean; run: number }) => void }) {
-  return (
-    <Card className="mb-3 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-        <div className="flex flex-wrap items-center gap-3">
-          <span id="schedule-label" className="text-muted">Games</span>
-          <div role="group" aria-labelledby="schedule-label" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
-            {[false, true].map((v) => (
-              <button
-                key={String(v)}
-                type="button"
-                aria-pressed={simulated === v}
-                onClick={() => onChange({ simulated: v, run })}
-                className={`rounded-md px-3 py-1 font-medium transition ${simulated === v ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
-              >
-                {v ? "Simulated schedule" : "Real results"}
-              </button>
-            ))}
-          </div>
-        </div>
-        {simulated && (
-          <div className="flex items-center gap-3">
-            <Button onClick={() => onChange({ simulated: true, run: run + 1 })}>Simulate again</Button>
-            <span className="text-muted tabular-nums" aria-live="polite">History #{run}</span>
-          </div>
-        )}
-      </div>
-      <p className="mt-3 text-xs text-muted">
-        {simulated
-          ? `Teams play their own conference in this what-if. Real results are kept where two teams really met.${schedule ? ` In ${season}, ${Math.round(simulatedShare(schedule) * 100)}% of conference games here are simulated.` : ""}`
-          : "Every team keeps the schedule it really played, whatever conference it's in here."}
-      </p>
-    </Card>
-  );
-}
-
-function TeamSchedule({ id, season, schedule, teams, onOpen }: { id: number; season: number; schedule: SimSchedule; teams: Teams; onOpen: (id: number) => void }) {
-  const games = schedule.games.filter((g) => g.home === id || g.away === id).sort((a, b) => Number(b.conference) - Number(a.conference));
-  const fcs = schedule.fcs.filter(([team]) => team === id);
-  const result = (won: boolean) => <span className={`font-semibold ${won ? "text-up" : "text-down"}`}>{won ? "W" : "L"}</span>;
-  return (
-    <section aria-labelledby="schedule" className="mt-5">
-      <h3 id="schedule" className="mb-1 text-sm font-semibold">{season} schedule in this history</h3>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-line text-left text-xs text-muted">
-            <th scope="col" className="py-1.5 font-medium">Opponent</th>
-            <th scope="col" className="py-1.5 font-medium">Game</th>
-            <th scope="col" className="py-1.5 text-right font-medium">Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {games.map((g) => {
-            const home = g.home === id;
-            const won = home === g.homeWon;
-            const score = g.score && (home ? g.score : [g.score[1], g.score[0]]);
-            return (
-              <tr key={`${g.home}-${g.away}`} className="border-b border-line/60 tabular-nums">
-                <td className="py-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-5 shrink-0 text-xs text-muted">{g.neutral ? "vs" : home ? "vs" : "at"}</span>
-                    <TeamButton teams={teams} id={home ? g.away : g.home} onOpen={onOpen} size={18} />
-                  </span>
-                </td>
-                <td className="py-1 text-xs text-muted">{g.conference ? "Conference" : "Non-conf."}</td>
-                <td className="py-1 text-right whitespace-nowrap">
-                  {result(won)} {score ? score.join("-") : <span className="text-xs text-muted italic">simulated</span>}
-                </td>
-              </tr>
-            );
-          })}
-          {fcs.map(([, pf, pa], i) => (
-            <tr key={`fcs-${i}`} className="border-b border-line/60 tabular-nums">
-              <td className="py-1 pl-[26px]">FCS opponent</td>
-              <td className="py-1 text-xs text-muted">Non-conf.</td>
-              <td className="py-1 text-right">{result(pf > pa)} {pf}-{pa}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
   );
 }
 

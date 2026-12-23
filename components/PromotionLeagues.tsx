@@ -3,29 +3,45 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useMemo, useState } from "react";
-import { LEAGUE_NAMES, LEAGUE_SHORT, LEAGUE_SWAPS, PLAYOFF, START_SEASON, parseSwaps } from "@/lib/promotion/config";
+import { FROZEN_SEASONS, LEAGUE_NAMES, LEAGUE_SHORT, LEAGUE_SWAPS, PLAYOFF, START_SEASON, parseSwaps } from "@/lib/promotion/config";
+import type { Simulation } from "@/lib/promotion/data";
 import { byConference, replay, swapStats, type SeasonResult, type SwapStats } from "@/lib/promotion/engine";
 import { buildPlayoff, type Strength } from "@/lib/promotion/playoff";
 import { promotionHref } from "@/lib/promotion/registry";
-import { FrozenSeason, HowPanel, MoveList, PlayoffSection, Point, SeasonControls, TeamButton, TeamDialog, TierTable, short, swapsQuery, useSwaps, type PromotionProps, type Teams, type TierLabel } from "./PromotionShared";
+import { SIM, simulateLeagues } from "@/lib/promotion/simulate";
+import { FrozenSeason, HowPanel, MoveList, PlayoffSection, Point, SeasonControls, TeamButton, TeamDialog, TierTable, percent, short, useSwaps, type PromotionProps, type Teams, type TierLabel } from "./PromotionShared";
+import { NotSimulated, REAL_RESULTS, ScheduleControls, TeamSchedule, parseSchedule, useSchedule, type GameLabels, type Schedule } from "./PromotionSimulation";
 import { Card } from "./ui";
 
 const LEAGUES_PATH = promotionHref("leagues");
 const TIERS: TierLabel[] = LEAGUE_NAMES.map((name, d) => ({ name, short: LEAGUE_SHORT[d], the: d < 2 }));
 
-export function PromotionLeaguesFromUrl(props: PromotionProps) {
-  return <PromotionLeagues {...props} initialSwaps={parseSwaps(useSearchParams().get("swaps"))} />;
+const GAMES: GameLabels = { inside: "League", outside: "Non-league", games: "league games", own: "their own league", real: "whatever league it's in here" };
+
+interface Props extends PromotionProps {
+  /** Odds: share of runs in each league, top league first. */
+  simulation: Simulation<number[]>;
 }
 
-export function PromotionLeagues({ data, seasons, season, initialSwaps }: PromotionProps & { initialSwaps: number }) {
+export function PromotionLeaguesFromUrl(props: Props) {
+  const q = useSearchParams();
+  return <PromotionLeagues {...props} initialSwaps={parseSwaps(q.get("swaps"))} initialSchedule={parseSchedule(q)} />;
+}
+
+export function PromotionLeagues({ data, seasons, season, simulation, initialSwaps, initialSchedule = REAL_RESULTS }: Props & { initialSwaps: number; initialSchedule?: Schedule }) {
   const { teams } = data;
   const [swaps, setSwaps] = useSwaps(initialSwaps, LEAGUE_SWAPS);
+  const { simulated, run, change, query } = useSchedule(initialSchedule, swaps, LEAGUE_SWAPS);
   const [open, setOpen] = useState<number | null>(null);
 
-  const result = useMemo(() => {
+  const { result, schedule } = useMemo(() => {
     const cfbdId = Object.fromEntries(Object.entries(data.teams).map(([id, t]) => [id, t.cfbdId]));
-    return replay({ start: data.start, seasons: data.seasons, cfbdId }, { swaps });
-  }, [data, swaps]);
+    const input = { start: data.start, seasons: data.seasons, cfbdId };
+    if (!simulated) return { result: replay(input, { swaps }), schedule: undefined };
+    const sim = simulateLeagues(input, simulation.data, { swaps, run });
+    return { result: sim, schedule: sim.schedules.get(season) };
+  }, [data, simulation, season, swaps, simulated, run]);
+  const odds = simulated ? simulation.odds[swaps] : undefined;
   const stats = useMemo(() => swapStats(result), [result]);
   const sizes = useMemo(() => new Map(result.seasons.map((s) => [s.season, s.divisions.map((d) => d.length)])), [result]);
   const shown = result.seasons.find((s) => s.season === season);
@@ -34,16 +50,45 @@ export function PromotionLeagues({ data, seasons, season, initialSwaps }: Promot
     <div>
       <SeasonControls path={LEAGUES_PATH} range={LEAGUE_SWAPS} unit="leagues" seasons={seasons} season={season} swaps={swaps} onSwaps={setSwaps} />
 
-      <HowItWorks swaps={swaps} stats={stats} />
+      <ScheduleControls simulated={simulated} run={run} season={season} schedule={schedule} labels={GAMES} onChange={change} />
+      <HowItWorks swaps={swaps} stats={stats} simulated={simulated} />
 
-      {shown ? <SeasonView shown={shown} teams={teams} strength={data.strength[season]} onOpen={setOpen} /> : <FrozenSeason season={season} path={LEAGUES_PATH} query={swapsQuery(swaps, LEAGUE_SWAPS)} />}
+      {shown ? (
+        <SeasonView shown={shown} teams={teams} strength={data.strength[season]} odds={odds} onOpen={setOpen} />
+      ) : simulated && !FROZEN_SEASONS.includes(season) ? (
+        <NotSimulated season={season} />
+      ) : (
+        <FrozenSeason season={season} path={LEAGUES_PATH} query={query} />
+      )}
 
-      {open !== null && <TeamDialog key={open} id={open} teams={teams} rows={result.history.get(open) ?? []} tiers={TIERS} tierLabel="League" sizes={sizes} onClose={() => setOpen(null)} />}
+      {open !== null && (
+        <TeamDialog key={open} id={open} teams={teams} rows={result.history.get(open) ?? []} tiers={TIERS} tierLabel="League" sizes={sizes} onClose={() => setOpen(null)}>
+          {odds?.[open] && <TeamOdds season={season} odds={odds[open]} />}
+          {schedule && <TeamSchedule id={open} season={season} schedule={schedule} teams={teams} labels={GAMES} onOpen={setOpen} />}
+        </TeamDialog>
+      )}
     </div>
   );
 }
 
-function SeasonView({ shown, teams, strength, onOpen }: { shown: SeasonResult; teams: Teams; strength: Strength | undefined; onOpen: (id: number) => void }) {
+/** Where the team spent this season across the other simulated histories. */
+function TeamOdds({ season, odds }: { season: number; odds: number[] }) {
+  return (
+    <section aria-labelledby="odds" className="mt-5">
+      <h3 id="odds" className="mb-1 text-sm font-semibold">{season} league across {SIM.runs} other histories</h3>
+      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+        {odds.map((share, d) => (
+          <div key={d}>
+            <dt className="text-xs text-muted">{LEAGUE_NAMES[d]}</dt>
+            <dd className="font-semibold tabular-nums">{percent(share)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function SeasonView({ shown, teams, strength, odds, onOpen }: { shown: SeasonResult; teams: Teams; strength: Strength | undefined; odds?: Record<number, number[]>; onOpen: (id: number) => void }) {
   const { divisions, final, season } = shown;
   const playoff = useMemo(() => buildPlayoff(shown, strength), [shown, strength]);
   return (
@@ -94,11 +139,12 @@ function SeasonView({ shown, teams, strength, onOpen }: { shown: SeasonResult; t
         </div>
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {divisions.map((rows, d) => (
-            <TierTable key={d} id={`league-${d + 1}`} name={LEAGUE_NAMES[d]} note={`Tier ${d + 1}`} above={LEAGUE_NAMES[d - 1]} below={LEAGUE_NAMES[d + 1]} rows={rows} teams={teams} onOpen={onOpen} />
+            <TierTable key={d} id={`league-${d + 1}`} name={LEAGUE_NAMES[d]} note={`Tier ${d + 1}`} above={LEAGUE_NAMES[d - 1]} below={LEAGUE_NAMES[d + 1]} simulated={odds && { label: "League", by: "resume", odds: (id) => odds[id]?.[d] ?? 0 }} rows={rows} teams={teams} onOpen={onOpen} />
           ))}
         </div>
         <p className="mt-3 text-xs text-muted">
-          <span className="text-up">↑</span> and <span className="text-down">↓</span> by a name: the team arrived from the league below or above. Tap a team for its history.
+          <span className="text-up">↑</span> and <span className="text-down">↓</span> by a name: the team arrived from the league below or above. Tap a team for its history{odds ? ", odds and schedule" : ""}.
+          {odds && <span className="hidden sm:inline"> Odds: how often the team was in this league in {season} across {SIM.runs} other simulated histories, give or take about 4 points.</span>}
         </p>
       </section>
 
@@ -212,7 +258,7 @@ function ConferenceSummary({ shown, teams, onOpen }: { shown: SeasonResult; team
   );
 }
 
-function HowItWorks({ swaps, stats }: { swaps: number; stats: SwapStats }) {
+function HowItWorks({ swaps, stats, simulated }: { swaps: number; stats: SwapStats; simulated: boolean }) {
   const list = "mt-2 list-disc space-y-2 pl-5";
   return (
     <HowPanel>
@@ -223,8 +269,18 @@ function HowItWorks({ swaps, stats }: { swaps: number; stats: SwapStats }) {
               The Premier is the top tier, then the Championship, League One and League Two. The first three have 34 teams each and League Two has everyone else. The first ones, in {START_SEASON}, were set by the final {START_SEASON - 1} FPI ratings.
             </Point>
             <Point title="Results decide.">
-              Teams are ordered by our <Link href="/methodology" className="text-accent underline underline-offset-2">most deserving score</Link>, which credits each win or loss for how hard the game was. The whole regular season counts, non-conference and conference title games included. Bowls and the real playoff don&apos;t.
+              Teams are ordered by our <Link href="/methodology" className="text-accent underline underline-offset-2">most deserving score</Link>, which credits each win or loss for how hard the game was. {simulated ? "It counts every game, because a team meets only some of its league." : <>The whole regular season counts, non-conference and conference title games included. Bowls and the real playoff don&apos;t.</>}
             </Point>
+            {simulated && (
+              <>
+                <Point title="Everyone plays its own league.">
+                  Each team plays {SIM.leagueGames} games in the league it has reached here and about {SIM.games} in all. If two teams really met that season, the real result counts. The rest are simulated from both teams&apos; <Link href="/methodology" className="text-accent underline underline-offset-2">best-team ratings</Link>, home field and as much luck as real games have.
+                </Point>
+                <Point title="One history of many.">
+                  &ldquo;Simulate again&rdquo; replays everything since {START_SEASON} with new luck. The link keeps the history you&apos;re looking at. Tap a team to see how often it ended up in each league.
+                </Point>
+              </>
+            )}
             <Point title="Automatic movement.">
               {swaps === 1 ? "The top team of each lower league swaps places with the bottom team" : `The top ${swaps} of each lower league swap places with the bottom ${swaps}`} of the one above, and next season starts from there.
             </Point>
@@ -243,11 +299,17 @@ function HowItWorks({ swaps, stats }: { swaps: number; stats: SwapStats }) {
             <Point title="The right teams move.">
               {stats.better === stats.swaps ? `In all ${stats.swaps} swaps so far` : `In ${stats.better} of ${stats.swaps} swaps so far`}, the promoted team had a better season than the team it replaced.
             </Point>
-            <Point title="Schedules are accounted for.">
-              Teams in different conferences rarely play each other, so records alone can mislead. Beating a strong team earns more than beating a weak one, and losing to a strong team costs less.
-            </Point>
+            {simulated ? (
+              <Point title="Teams face their own league.">
+                A promoted team has to beat Premier opponents to stay in the Premier, not its old schedule. Beating a strong team still earns more than beating a weak one.
+              </Point>
+            ) : (
+              <Point title="Schedules are accounted for.">
+                Teams in different conferences rarely play each other, so records alone can mislead. Beating a strong team earns more than beating a weak one, and losing to a strong team costs less.
+              </Point>
+            )}
             <Point title="There is a way up.">
-              {stats.topDivision} different teams have reached the Premier. Any team can climb, and even the biggest names can fall.
+              {stats.topDivision} different teams have reached the Premier{simulated ? " in this history" : ""}. Any team can climb, and even the biggest names can fall.
             </Point>
             <Point title="More games matter.">A team out of the playoff race can still be playing for promotion or to stay up.</Point>
           </ul>

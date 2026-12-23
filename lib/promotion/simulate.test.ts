@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { SeasonInput, SeasonTeam } from "./engine";
+import { DEFAULT_SWAPS, DIVISION_SIZES } from "./config";
+import { replay, type SeasonInput, type SeasonTeam } from "./engine";
 import { PAIRS, replayLinked } from "./linked";
-import { SIM, parseRun, simulateLinked, simulatedShare, upperOdds, type SimData, type SimSeason } from "./simulate";
+import { SIM, leagueOdds, parseRun, simulateLeagues, simulateLinked, simulatedShare, upperOdds, type SimData, type SimSeason } from "./simulate";
 
 const SIZE = 12;
 const confs = PAIRS.flat().map((t) => t.conference);
@@ -99,4 +100,45 @@ test("simulated share counts conference games only; run numbers are checked", ()
   const g = { home: 1, away: 2, neutral: false, homeWon: true };
   assert.equal(simulatedShare({ fcs: [], games: [{ ...g, conference: true }, { ...g, conference: true, score: [1, 0] }, { ...g, conference: false }] }), 0.5);
   assert.deepEqual([parseRun("7"), parseRun("0"), parseRun("x"), parseRun(null), parseRun("2.5")], [7, 1, 1, 1, 1]);
+});
+
+const leagueInput = { ...input, start: Object.entries(ratings).map(([id, v]): [number, number] => [Number(id), v]) };
+
+test("leagues: 9 league games of 12, nobody twice, ordered by résumé, sizes and movement kept", () => {
+  for (let run = 1; run <= 5; run++) {
+    const r = simulateLeagues(leagueInput, sim(), { swaps: DEFAULT_SWAPS, run });
+    r.seasons.forEach((s, i) => {
+      assert.deepEqual(s.divisions.map((d) => d.length), [...DIVISION_SIZES, lineup.length - 102]);
+      for (const rows of s.divisions) {
+        rows.forEach((t, k) => {
+          assert.equal(t.wins + t.losses, SIM.games);
+          assert.equal(t.league![0] + t.league![1], SIM.leagueGames);
+          if (k) assert.ok(rows[k - 1].nationalRank < t.nationalRank);
+        });
+      }
+      const { games } = r.schedules.get(s.season)!;
+      assert.equal(new Set(games.map((g) => [g.home, g.away].sort().join("-"))).size, games.length);
+      const next = r.seasons[i + 1];
+      if (next) for (const t of s.divisions.flat()) assert.equal(next.divisions.findIndex((d) => d.some((x) => x.teamId === t.teamId)), t.division + (t.move === "up" ? -1 : t.move === "down" ? 1 : 0));
+    });
+  }
+});
+
+test("leagues: a run repeats exactly, starts from the same leagues as real results and keeps real games", () => {
+  const data = sim({ games: [[12, 1, 40, 3, 0]] });
+  const play = (run: number) => simulateLeagues(leagueInput, data, { swaps: DEFAULT_SWAPS, run });
+  assert.deepEqual(play(3), play(3));
+  assert.notDeepEqual(play(3).seasons, play(4).seasons);
+  const ids = (s: { divisions: { teamId: number }[][] }) => s.divisions.map((d) => d.map((t) => t.teamId).sort((a, b) => a - b));
+  assert.deepEqual(ids(play(3).seasons[0]), ids(replay(leagueInput, { swaps: DEFAULT_SWAPS }).seasons[0]));
+  assert.deepEqual(play(3).schedules.get(2014)!.games.filter((g) => g.score).map((g) => [g.home, g.away, g.score]), [[12, 1, [40, 3]]]);
+});
+
+test("league odds: each team's shares add up to 1 and each league stays full", () => {
+  const odds = leagueOdds(leagueInput, sim(), DEFAULT_SWAPS, 40);
+  for (const y of YEARS) {
+    const teams = Object.values(odds[y]);
+    for (const t of teams) assert.ok(Math.abs(t.reduce((a, b) => a + b, 0) - 1) < 0.01);
+    assert.ok(Math.abs(teams.reduce((n, t) => n + t[0], 0) - DIVISION_SIZES[0]) < 0.1);
+  }
 });
