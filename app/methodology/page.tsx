@@ -275,7 +275,7 @@ export default async function Methodology() {
 
       <h2>Promotion &amp; Relegation</h2>
       <p>
-        <Link href="/promotion/leagues">Promotion &amp; Relegation</Link> replays every season since 2014 with FBS split
+        <Link href="/promotion/leagues">National Leagues</Link> replays every season since 2014 with FBS split
         into four national leagues: the Premier, the Championship and League One with 34 teams each, and League Two with
         the rest. The final 2013 FPI
         ratings set the first leagues. After that, each season&apos;s most deserving score orders them, and the top six
@@ -290,6 +290,16 @@ export default async function Methodology() {
         league. The eight best r&eacute;sum&eacute;s get byes, and seeds 9&ndash;24 go by strength, the median of the outside
         ratings we store (SP+, FPI, Elo, SRS and CORE where available). It doesn&apos;t affect promotion or relegation.
         Strength for seasons before 2026 mostly uses end-of-season ratings, which include bowls.
+      </p>
+      <p>
+        <Link href="/promotion/conferences">Linked Conferences</Link> ties each 2014 power conference to a lower one: Big
+        Ten and MAC, SEC and Sun Belt, Pac-12 and Mountain West, Big 12 and C-USA, ACC and American. Within each pair the
+        top two teams below swap with the bottom two above every season (adjustable), on the same score, the same games
+        and with the same frozen 2020. Real conference moves are ignored. Independents are placed by fit: Notre Dame in
+        the ACC, BYU in the Mountain West, Army and Navy in the American, Liberty in C-USA. New FBS teams start in the
+        lower conference they joined. The pairs aren&apos;t equally strong, so a team can go up from one with a season that
+        would fall short in another. Its playoff takes the top four in each power conference plus the four best
+        r&eacute;sum&eacute;s left, seeded the same way.
       </p>
 
       <h2>Fine print</h2>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LEAGUE_NAMES, LEAGUE_SHORT } from "@/lib/promotion/config";
 import type { HistoryRow } from "@/lib/promotion/engine";
 
 const BAND = 54;
@@ -14,15 +13,17 @@ interface Props {
   /** First and last season on the axis, the same for every team so charts compare. */
   from: number;
   to: number;
-  /** Teams per league, per season played. */
+  /** Tiers the team can play in, top first: one band each. */
+  tiers: readonly { name: string; short: string }[];
+  /** Teams per tier, per season played. */
   sizes: Map<number, number[]>;
 }
 
 /**
- * One team's path through the leagues: a line over four bands, best finish at the top of each. It breaks where a
+ * One team's path through the leagues or conferences: a line over one band each, best finish at the top of each. It breaks where a
  * season is missing (2020, or years outside FBS). The season list under it in the dialog is the text version.
  */
-export function TeamHistoryChart({ name, rows, from, to, sizes }: Props) {
+export function TeamHistoryChart({ name, rows, from, to, tiers, sizes }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(560);
   const [active, setActive] = useState<number | null>(null);
@@ -33,7 +34,7 @@ export function TeamHistoryChart({ name, rows, from, to, sizes }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  const bands = Math.max(...[...sizes.values()].map((s) => s.length));
+  const bands = tiers.length;
   const plotH = bands * BAND;
   const height = PAD.top + plotH + PAD.bottom;
   const step = (width - PAD.left - PAD.right) / Math.max(1, to - from);
@@ -56,14 +57,14 @@ export function TeamHistoryChart({ name, rows, from, to, sizes }: Props) {
   return (
     <div ref={box}>
       <p className="mb-1 text-xs text-muted tabular-nums">
-        <strong className="font-semibold text-ink">{shown.season}</strong>: {LEAGUE_NAMES[shown.division]}, finished {shown.finish} of {sizes.get(shown.season)?.[shown.division]} ({shown.wins}-{shown.losses}
+        <strong className="font-semibold text-ink">{shown.season}</strong>: {tiers[shown.division].name}, finished {shown.finish} of {sizes.get(shown.season)?.[shown.division]} ({shown.wins}-{shown.losses}
         {shown.ties ? `-${shown.ties}` : ""})
       </p>
       <svg
         width={width}
         height={height}
         role="img"
-        aria-label={`${name}'s league and finish each season, listed below`}
+        aria-label={`${name}'s tier and finish each season, listed below`}
         className="block touch-pan-y"
         onPointerMove={pick}
         onPointerDown={pick}
@@ -73,7 +74,7 @@ export function TeamHistoryChart({ name, rows, from, to, sizes }: Props) {
           <g key={d}>
             <rect x={PAD.left - 6} y={PAD.top + d * BAND} width={width - PAD.left - PAD.right + 12} height={BAND - 2} rx={4} className={d % 2 ? "fill-ink/[0.03]" : "fill-ink/[0.07]"} />
             <text x={0} y={PAD.top + d * BAND + BAND / 2 + 3} className="fill-muted text-[11px] font-medium">
-              {LEAGUE_SHORT[d]}
+              {tiers[d].short}
             </text>
           </g>
         ))}

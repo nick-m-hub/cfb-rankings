@@ -28,10 +28,15 @@ export const PLAYOFF = { premierSpots: 20, openSpots: 4, byes: 8, firstOut: 4 } 
 /** First season whose outside ratings were saved week by week; earlier ones are mostly end-of-season values. */
 export const FIRST_SNAPSHOT_SEASON = 2026;
 
-export const LEAGUES_PATH = "/promotion/leagues";
+export interface SwapRange {
+  min: number;
+  max: number;
+  default: number;
+}
+export const LEAGUE_SWAPS: SwapRange = { min: MIN_SWAPS, max: MAX_SWAPS, default: DEFAULT_SWAPS };
 
 /** A `?swaps=` value; anything missing or out of range means the default. */
-export function parseSwaps(v: string | null | undefined): number {
+export function parseSwaps(v: string | null | undefined, range: SwapRange = LEAGUE_SWAPS): number {
   const n = v ? Number(v) : NaN;
-  return Number.isInteger(n) && n >= MIN_SWAPS && n <= MAX_SWAPS ? n : DEFAULT_SWAPS;
+  return Number.isInteger(n) && n >= range.min && n <= range.max ? n : range.default;
 }

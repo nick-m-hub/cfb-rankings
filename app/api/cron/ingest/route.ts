@@ -68,6 +68,8 @@ export async function GET(request: Request) {
     revalidatePath("/playoff-models/wab/[season]/[week]", "page");
     revalidatePath("/promotion/leagues");
     revalidatePath("/promotion/leagues/[season]", "page");
+    revalidatePath("/promotion/conferences");
+    revalidatePath("/promotion/conferences/[season]", "page");
 
     console.log(`cron ingest ${season} w${week}: ${JSON.stringify({ ...counts, gaps: counts.gaps.length })}`);
     return Response.json({ season, week, counts, composites, networkCalls: cfbd.stats.networkCalls });

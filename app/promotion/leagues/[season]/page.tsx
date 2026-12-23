@@ -13,7 +13,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/promotion/leagues/[season]">): Promise<Metadata> {
   const { season } = await params;
   return {
-    title: `${season} Promotion & Relegation`,
+    title: `${season} National Leagues`,
     description: `Who would go up and down in ${season} if every FBS team played in four national leagues.`,
   };
 }

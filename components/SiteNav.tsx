@@ -4,12 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { PLAYOFF_MODELS, PLAYOFF_MODELS_PATH, modelHref } from "@/lib/playoff-models/registry";
+import { PROMOTION_MODELS, PROMOTION_PATH, promotionHref } from "@/lib/promotion/registry";
 
 interface NavLink {
   href: string;
   label: string;
   /** A menu instead of a plain link; the href is the section's index page. */
   children?: { href: string; label: string; description: string }[];
+  /** Text of the menu's link to the index page. */
+  all?: string;
 }
 
 const LINKS: NavLink[] = [
@@ -20,8 +23,14 @@ const LINKS: NavLink[] = [
     href: PLAYOFF_MODELS_PATH,
     label: "Playoff Models",
     children: PLAYOFF_MODELS.map((m) => ({ href: modelHref(m.slug), label: m.label, description: m.title })),
+    all: "All playoff models",
   },
-  { href: "/promotion/leagues", label: "Promotion & Relegation" },
+  {
+    href: PROMOTION_PATH,
+    label: "Promotion & Relegation",
+    children: PROMOTION_MODELS.map((m) => ({ href: promotionHref(m.slug), label: m.title, description: m.description })),
+    all: "About both models",
+  },
   { href: "/methodology", label: "Methodology" },
 ];
 
@@ -101,7 +110,7 @@ function MenuItem({ link, path }: { link: NavLink; path: string }) {
               onClick={() => setOpenOn(null)}
               className="mt-1 block border-t border-line px-3 pt-2 pb-1.5 text-xs font-medium text-muted hover:text-ink"
             >
-              All playoff models →
+              {link.all} →
             </Link>
           </div>
         </div>

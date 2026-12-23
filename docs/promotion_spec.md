@@ -1,11 +1,12 @@
-# Promotion and relegation: National Leagues
+# Promotion and relegation
 
-Decided with Nick, 2026-12-22. Pages: `/promotion/leagues`, `/promotion/leagues/[season]`.
+Decided with Nick, 2026-12-22. `/promotion` is the index; pages `/promotion/leagues` (National Leagues) and
+`/promotion/conferences` (Linked Conferences, at the end of this file), each with `/[season]`.
 
 Three systems were discussed: (A) linked conferences, e.g. Big Ten ↔ MAC; (B) national leagues; (C) two tiers with
-conferences. **Only B is built.** `/promotion` redirects to it until a second system needs an index page.
+conferences. **A and B are built.**
 
-## Rules
+## National Leagues: rules
 
 | Rule | Decision |
 | --- | --- |
@@ -49,3 +50,24 @@ Résumé scores are recomputed from stored games (`loadWab`), not read from `rat
 regular week could miss Army–Navy: the Wednesday refresh ran before the game and the Sunday one already wrote the
 postseason week (since 2026-12-22 the refresh also recomputes the previous week). In 2026 this left Navy 0.75 too high, enough to swap Navy and Michigan State in the Championship's relegation
 zone. Every other week checked matched the stored scores exactly.
+
+## Linked Conferences
+
+| Rule | Decision |
+| --- | --- |
+| Start | Real 2014 conferences; real realignment afterwards is ignored |
+| Pairs | By geography: Big Ten–MAC, SEC–Sun Belt, Pac-12–Mountain West, Big 12–C-USA, ACC–American. A team never leaves its pair |
+| Movement | Automatic, 2 up and 2 down per pair (slider 1–4) |
+| Independents | Notre Dame ACC, BYU Mountain West, Army and Navy American, Liberty (2018) C-USA |
+| New FBS team | The lower conference of the pair it really joined; C-USA if none matches |
+| Playoff | Top 4 in each upper conference + the 4 best résumés left; seeded as in National Leagues |
+| Same as National Leagues | Order, games counted, 2020 frozen, a team leaving FBS is replaced from below |
+
+Replay 2014–2026: at 2 swaps the promoted team had the better season in 120 of 120 swaps, 19% of promoted teams went
+straight back down, about 1 of each season's résumé top 12 was in a lower conference, and 45 teams that began below
+have reached an upper conference. At 3 swaps 172 of 180 were better, at 4 swaps 214 of 240. The other pairing tested
+(SEC–C-USA, Big 12–American, ACC–Sun Belt) gave nearly the same numbers. C-USA grows to 20 teams by 2026 because most
+new FBS teams joined it; upper conferences keep their 2014 sizes (Big 12: 10).
+
+Playoff: top 3 per conference + 9 open spots left out 9 of the 24 best résumés in 12 seasons, so conferences barely
+mattered; top 4 + 4 leaves out 36, about 3 a season.

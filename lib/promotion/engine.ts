@@ -62,8 +62,26 @@ export interface Replay {
   history: Map<number, HistoryRow[]>;
 }
 
-export function replay(input: ReplayInput, { swaps }: { swaps: number }): Replay {
-  const n = DIVISION_SIZES.length + 1;
+export interface ReplayOptions {
+  swaps: number;
+  /** Teams in every division but the last. */
+  sizes?: readonly number[];
+  /** National rank per season, when `seasons` holds only some of FBS. */
+  national?: ReadonlyMap<number, ReadonlyMap<number, number>>;
+}
+
+/** Best résumé first; ties go to more wins, then the lower CFBD id. Teams without a score come last. */
+export function resumeCompare(teams: ReadonlyMap<number, SeasonTeam>, cfbd: (id: number) => number) {
+  return (a: number, b: number) => {
+    const [, , sa, wa] = teams.get(a)!;
+    const [, , sb, wb] = teams.get(b)!;
+    if (sa !== sb) return sa === null ? 1 : sb === null ? -1 : sb - sa;
+    return wb - wa || cfbd(a) - cfbd(b);
+  };
+}
+
+export function replay(input: ReplayInput, { swaps, sizes = DIVISION_SIZES, national: given }: ReplayOptions): Replay {
+  const n = sizes.length + 1;
   const seasons = input.seasons.filter((s) => !FROZEN_SEASONS.includes(s.season)).sort((a, b) => a.season - b.season);
   const results: SeasonResult[] = [];
   const history = new Map<number, HistoryRow[]>();
@@ -81,7 +99,7 @@ export function replay(input: ReplayInput, { swaps }: { swaps: number }): Replay
       divisions = Array.from({ length: n }, () => []);
       let d = 0;
       for (const id of order) {
-        while (d < n - 1 && divisions[d].length >= DIVISION_SIZES[d]) d++;
+        while (d < n - 1 && divisions[d].length >= sizes[d]) d++;
         // An unrated team is new to FBS, so it starts at the bottom even if there is room above.
         divisions[rating.has(id) ? d : n - 1].push(id);
       }
@@ -95,7 +113,7 @@ export function replay(input: ReplayInput, { swaps }: { swaps: number }): Replay
       }
       // A team that left FBS leaves a gap: the best remaining team below moves up, and so on down.
       for (let d = 0; d < n - 1; d++) {
-        while (divisions[d].length < DIVISION_SIZES[d] && divisions[d + 1].length > 0) {
+        while (divisions[d].length < sizes[d] && divisions[d + 1].length > 0) {
           const id = divisions[d + 1].shift()!;
           divisions[d].push(id);
           arrivals.set(id, "filled");
@@ -103,13 +121,8 @@ export function replay(input: ReplayInput, { swaps }: { swaps: number }): Replay
       }
     }
 
-    const byResume = (a: number, b: number) => {
-      const [, , sa, wa] = teams.get(a)!;
-      const [, , sb, wb] = teams.get(b)!;
-      if (sa !== sb) return sa === null ? 1 : sb === null ? -1 : sb - sa;
-      return wb - wa || cfbd(a) - cfbd(b);
-    };
-    const national = new Map([...teams.keys()].sort(byResume).map((id, i) => [id, i + 1]));
+    const byResume = resumeCompare(teams, cfbd);
+    const national = given?.get(s.season) ?? new Map([...teams.keys()].sort(byResume).map((id, i) => [id, i + 1]));
     const ordered = divisions.map((list) => [...list].sort(byResume));
 
     const rows = ordered.map((list, d) =>

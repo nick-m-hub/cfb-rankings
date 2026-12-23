@@ -7,8 +7,6 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/coefficient", destination: "/playoff-models/uefa", permanent: true },
     { source: "/coefficient/:season", destination: "/playoff-models/uefa/:season", permanent: true },
-    // Temporary: /promotion becomes an index page once there is a second promotion system.
-    { source: "/promotion", destination: "/promotion/leagues", permanent: false },
   ],
   partialPrefetching: true,
   // The share-image route reads team logos from disk; make sure they ship with that function.

@@ -1,6 +1,6 @@
-// The season-ending playoff in the promotion replay (Nick, 2026-12-22). Results pick the field: the best teams of the
-// Premier, then the best résumés left in any league. Byes go by résumé, so a week off is earned; the other seeds go by
-// strength, so first-round matchups are fair. Pure; the page reruns it as the swaps slider moves the leagues.
+// The season-ending playoffs in the promotion replays (Nick, 2026-12-22). Results pick the field: 20 teams that finished high enough
+// in the upper tier, then the best résumés left anywhere. Byes go by résumé, so a week off is earned; the other seeds go by
+// strength, so first-round matchups are fair. Pure; the pages rerun it as the swaps slider moves teams.
 
 import { buildSeededBracket, type SeededBracket } from "../playoff-models/shared/bracket";
 import { PLAYOFF } from "./config";
@@ -21,26 +21,32 @@ export interface Playoff {
   strengthRank: Map<number, number>;
 }
 
+/** National Leagues: the Premier's best get the guaranteed spots. */
 export function buildPlayoff({ divisions }: SeasonResult, strength: Strength | null | undefined): Playoff {
-  const { premierSpots, openSpots, byes } = PLAYOFF;
+  return seedPlayoff(divisions[0].slice(0, PLAYOFF.premierSpots), divisions.flat(), strength);
+}
+
+/** `guaranteed` teams plus the best résumés among the rest of `all` (every FBS team). */
+export function seedPlayoff(guaranteed: readonly DivisionRow[], all: readonly DivisionRow[], strength: Strength | null | undefined): Playoff {
+  const { openSpots, byes } = PLAYOFF;
   const byResume = (a: DivisionRow, b: DivisionRow) => a.nationalRank - b.nationalRank;
-  const premier = divisions[0].slice(0, premierSpots);
-  const rest = [...divisions[0].slice(premierSpots), ...divisions.slice(1).flat()].sort(byResume);
+  const inAlready = new Set(guaranteed.map((r) => r.teamId));
+  const rest = all.filter((r) => !inAlready.has(r.teamId)).sort(byResume);
   const open = rest.slice(0, openSpots);
 
   // Without ratings (or for an unrated team) seeding falls back to résumé.
   const s = (r: DivisionRow) => strength?.[r.teamId] ?? -Infinity;
   const byStrength = (a: DivisionRow, b: DivisionRow) => (s(a) === s(b) ? byResume(a, b) : s(b) - s(a));
-  const rated = divisions.flat().filter((r) => strength?.[r.teamId] !== undefined).sort(byStrength);
+  const rated = all.filter((r) => strength?.[r.teamId] !== undefined).sort(byStrength);
 
-  const field = [...premier, ...open].sort(byResume);
+  const field = [...guaranteed, ...open].sort(byResume);
   const seeded = [...field.slice(0, byes), ...field.slice(byes).sort(byStrength)];
   return {
     field: seeded,
     open,
     firstOut: rest.slice(openSpots, openSpots + PLAYOFF.firstOut),
-    // Leagues replace conferences here, so conference games aren't avoided or flagged.
-    bracket: buildSeededBracket(premierSpots + openSpots, byes, () => null, { avoid: false, maxDistance: 0 }),
+    // These tiers replace real conferences, so real conference games aren't avoided or flagged.
+    bracket: buildSeededBracket(guaranteed.length + openSpots, byes, () => null, { avoid: false, maxDistance: 0 }),
     strengthRank: new Map(rated.map((r, i) => [r.teamId, i + 1])),
   };
 }
