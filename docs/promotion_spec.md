@@ -71,3 +71,29 @@ new FBS teams joined it; upper conferences keep their 2014 sizes (Big 12: 10).
 
 Playoff: top 3 per conference + 9 open spots left out 9 of the 24 best résumés in 12 seasons, so conferences barely
 mattered; top 4 + 4 leaves out 36, about 3 a season.
+
+### Simulated schedules
+
+Decided with Nick, 2026-12-22: a "Real results / Simulated schedule" switch on Linked Conferences (`?schedule=simulated&run=2`).
+
+- **Schedule:** 9 conference games in the Big Ten, Pac-12 and Big 12, 8 elsewhere; 12 games in all (now and then 11, when
+  an odd team is left over). No conference title games.
+- **Real results are kept** where two teams really met: first conference games, then real non-conference games, then real
+  conference games between teams the replay has split up. A real game is dropped only when a team couldn't fill its
+  schedule otherwise (Army and Navy in the 2014 American). FCS games stay as played.
+- **Simulated games:** Best-Team rating after the last regular week, 2.5 points home field, normal with sd 15.5.
+- **Order:** conference record, then résumé (result minus the 24th-best team's chance, from the same ratings).
+- **Each run is its own history.** Run 1 is shown first, "Simulate again" adds one, and the run is in the URL. Odds are the
+  share of 500 other runs a team spent in the upper conference that season (about 4 points either way).
+- Finished seasons only. `simulation.json` holds the ratings, real games and odds; `npm run promotion-sim` rebuilds it.
+
+Checks. Bowls and playoff games 2014-2025 at neutral sites (461), ratings from before them: slope 0.85 +/- 0.11 and sd 17.0
+at slope 1. The rule set beforehand (change only if the slope is over 2 SE from 1 or the sd over 1.5 from 15.5) kept both,
+the sd only just; bowls also have opt-outs. Real home teams beat their ratings by 2.47 points (8,345 games, same-season
+ratings). Favorites win 75.7% of simulated games and 79.4% of kept real ones (whose results are in the ratings).
+
+Results at 2 swaps over 100 runs: 5% of conference games are simulated in 2014, 28% in 2015, 52% in 2026; 28% of promoted
+teams go straight back down (19% on real results); 46 climbers on average (45). The promoted team out-ranks the relegated
+one by résumé in 99% of swaps.
+
+Limits: ratings come from the real season, so a different conference doesn't change recruiting or money.

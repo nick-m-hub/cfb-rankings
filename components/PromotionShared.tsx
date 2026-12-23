@@ -34,8 +34,15 @@ export const short = (c: string | null) => (c === null ? "Independent" : CONF_SH
 const rec = (r: DivisionRow) => `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}`;
 export const swapsQuery = (swaps: number, range: SwapRange) => (swaps === range.default ? "" : `?swaps=${swaps}`);
 
+/** Whole percent, without calling a rare event never or a likely one certain. */
+export function percent(share: number): string {
+  if (share > 0 && share < 0.01) return "<1%";
+  if (share < 1 && share > 0.99) return ">99%";
+  return `${Math.round(share * 100)}%`;
+}
+
 export type Teams = PromotionData["teams"];
-const teamInfo = (teams: Teams, id: number) => teams[id] ?? { name: `Team ${id}`, cfbdId: null, color: null };
+export const teamInfo = (teams: Teams, id: number) => teams[id] ?? { name: `Team ${id}`, cfbdId: null, color: null };
 
 const ARRIVAL: Record<NonNullable<Arrival>, { mark: string; label: string; className: string }> = {
   promoted: { mark: "↑", label: "Promoted last season", className: "text-up" },
@@ -81,6 +88,7 @@ export function SeasonControls({
   season,
   swaps,
   onSwaps,
+  query = swapsQuery(swaps, range),
 }: {
   path: string;
   range: SwapRange;
@@ -90,11 +98,13 @@ export function SeasonControls({
   season: number;
   swaps: number;
   onSwaps: (v: number) => void;
+  /** The page's settings as a query string, kept when the season changes. */
+  query?: string;
 }) {
   const router = useRouter();
   return (
     <Card className="mb-3 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-8 sm:p-5">
-      <Select label="Season" value={season} onChange={(e) => router.push(`${path}/${e.target.value}${swapsQuery(swaps, range)}`)}>
+      <Select label="Season" value={season} onChange={(e) => router.push(`${path}/${e.target.value}${query}`)}>
         {seasons.map((s) => (
           <option key={s} value={s}>
             {s}
@@ -202,6 +212,7 @@ export function TierTable({
   above,
   below,
   conferenceLabel = "Conference",
+  odds,
   rows,
   teams,
   onOpen,
@@ -213,6 +224,8 @@ export function TierTable({
   above?: string;
   below?: string;
   conferenceLabel?: string;
+  /** Simulated schedules: share of runs each team spent in the pair's upper conference. Shows conference records too. */
+  odds?: Record<number, number>;
   rows: DivisionRow[];
   teams: Teams;
   onOpen: (id: number) => void;
@@ -227,9 +240,14 @@ export function TierTable({
           <tr className="border-b border-line text-left text-xs text-muted">
             <th scope="col" className="w-9 py-1.5 pl-3 font-medium"><span className="sr-only">Finish</span><span aria-hidden>#</span></th>
             <th scope="col" className="py-1.5 pl-1 font-medium">Team</th>
-            <th scope="col" className="hidden w-28 py-1.5 font-medium sm:table-cell">{conferenceLabel}</th>
-            <th scope="col" className="w-14 py-1.5 text-right font-medium">Record</th>
-            <th scope="col" className="w-16 py-1.5 pr-3 text-right font-medium">Résumé</th>
+            {odds ? (
+              <th scope="col" className="w-12 py-1.5 text-right font-medium">Conf.</th>
+            ) : (
+              <th scope="col" className="hidden w-28 py-1.5 font-medium sm:table-cell">{conferenceLabel}</th>
+            )}
+            <th scope="col" className={`w-14 py-1.5 text-right font-medium ${odds ? "hidden sm:table-cell" : ""}`}>Record</th>
+            <th scope="col" className={`w-16 py-1.5 text-right font-medium ${odds ? "hidden sm:table-cell" : "pr-3"}`}>Résumé</th>
+            {odds && <th scope="col" className="w-16 py-1.5 pr-3 text-right font-medium">Odds</th>}
           </tr>
         </thead>
         <tbody>
@@ -239,11 +257,11 @@ export function TierTable({
             return [
               zoneStart && (
                 <tr key={`zone-${r.move}`} className={zone}>
-                  {/* The conference column is hidden on phones, so a plain colSpan={5} would add an empty column there. */}
+                  {/* The conference column is hidden on phones, so a full-width colSpan would add an empty column there (record and résumé instead with odds). */}
                   <th scope="rowgroup" colSpan={4} className={`px-3 pt-2 pb-0.5 text-left text-xs font-semibold ${r.move === "up" ? "text-up" : "text-down"}`}>
                     {r.move === "up" ? `↑ Promotion to ${above}` : `↓ Relegation to ${below}`}
                   </th>
-                  <td className="hidden sm:table-cell" />
+                  <td colSpan={odds ? 2 : 1} className="hidden sm:table-cell" />
                 </tr>
               ),
               <tr key={r.teamId} className={`border-b border-line/60 last:border-0 ${zone}`}>
@@ -254,9 +272,14 @@ export function TierTable({
                     {r.arrival && <ArrivalMark arrival={r.arrival} />}
                   </span>
                 </td>
-                <td className="hidden truncate py-1 pr-2 text-xs text-muted sm:table-cell">{short(r.conference)}</td>
-                <td className="py-1 text-right tabular-nums">{rec(r)}</td>
-                <td className="py-1 pr-3 text-right text-muted tabular-nums">#{r.nationalRank}</td>
+                {odds ? (
+                  <td className="py-1 text-right tabular-nums">{r.league?.join("-")}</td>
+                ) : (
+                  <td className="hidden truncate py-1 pr-2 text-xs text-muted sm:table-cell">{short(r.conference)}</td>
+                )}
+                <td className={`py-1 text-right tabular-nums ${odds ? "hidden sm:table-cell" : ""}`}>{rec(r)}</td>
+                <td className={`py-1 text-right text-muted tabular-nums ${odds ? "hidden sm:table-cell" : "pr-3"}`}>#{r.nationalRank}</td>
+                {odds && <td className="py-1 pr-3 text-right tabular-nums">{percent(odds[r.teamId] ?? 0)}</td>}
               </tr>,
             ];
           })}
@@ -373,6 +396,7 @@ export function TeamDialog({
   tierLabel,
   sizes,
   onClose,
+  children,
 }: {
   id: number;
   teams: Teams;
@@ -384,6 +408,8 @@ export function TeamDialog({
   /** Teams per tier for every season played; its first and last seasons set the chart's axis. */
   sizes: Map<number, number[]>;
   onClose: () => void;
+  /** Shown under the season list. */
+  children?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -444,6 +470,7 @@ export function TeamDialog({
           </tbody>
         </table>
         <p className="mt-3 text-xs text-muted">2020 is frozen: no games counted and nobody moved.</p>
+        {children}
       </Card>
     </dialog>
   );

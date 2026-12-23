@@ -3,7 +3,7 @@
 // the page's swaps slider reruns it in the browser. Decisions are in docs/promotion_spec.md.
 
 import { FROZEN_SEASONS, type SwapRange } from "./config";
-import { replay, resumeCompare, swapStats, type DivisionRow, type HistoryRow, type Replay, type SeasonInput } from "./engine";
+import { replay, resumeCompare, swapStats, type DivisionRow, type HistoryRow, type Replay, type ReplayInput, type ReplayOptions, type SeasonInput } from "./engine";
 import { seedPlayoff, type Playoff, type Strength } from "./playoff";
 
 export interface Tier {
@@ -67,11 +67,18 @@ export interface LinkedInput {
   cfbdId: Record<number, number | null>;
 }
 
-export function replayLinked(input: LinkedInput, { swaps }: { swaps: number }): LinkedReplay {
+/** The seasons played, each team's pair, and the replay to run for each pair. */
+export interface LinkedSetup {
+  seasons: SeasonInput[];
+  pairOf: Map<number, number>;
+  /** Same order as PAIRS. */
+  pairs: { input: ReplayInput; sizes: number[] }[];
+}
+
+export function linkedSetup(input: LinkedInput): LinkedSetup {
   const seasons = input.seasons.filter((s) => !FROZEN_SEASONS.includes(s.season)).sort((a, b) => a.season - b.season);
-  const cfbd = (id: number) => input.cfbdId[id] ?? Number.MAX_SAFE_INTEGER;
   const home = (id: number, conference: string | null): [pair: number, tier: number] => {
-    for (const c of [conference, INDEPENDENTS[cfbd(id)], FALLBACK]) {
+    for (const c of [conference, INDEPENDENTS[input.cfbdId[id] ?? -1], FALLBACK]) {
       const pair = PAIRS.findIndex((p) => p.some((t) => t.conference === c));
       if (pair !== -1) return [pair, PAIRS[pair][0].conference === c ? 0 : 1];
     }
@@ -79,11 +86,8 @@ export function replayLinked(input: LinkedInput, { swaps }: { swaps: number }): 
   };
 
   const pairOf = new Map<number, number>();
-  const national = new Map<number, Map<number, number>>();
   const upper = new Set<number>();
   seasons.forEach((s, i) => {
-    const teams = new Map(s.teams.map((t) => [t[0], t]));
-    national.set(s.season, new Map([...teams.keys()].sort(resumeCompare(teams, cfbd)).map((id, k) => [id, k + 1])));
     for (const [id, conference] of s.teams) {
       if (pairOf.has(id)) continue;
       const [pair, tier] = home(id, conference);
@@ -94,13 +98,17 @@ export function replayLinked(input: LinkedInput, { swaps }: { swaps: number }): 
   });
 
   const first = seasons[0]?.teams.map(([id]) => id) ?? [];
-  const runs: Replay[] = PAIRS.map((_, p) => {
+  const pairs = PAIRS.map((_, p) => {
     const start = first.filter((id) => pairOf.get(id) === p).map((id): [number, number] => [id, upper.has(id) ? 1 : 0]);
-    return replay(
-      { start, cfbdId: input.cfbdId, seasons: seasons.map((s) => ({ ...s, teams: s.teams.filter(([id]) => pairOf.get(id) === p) })) },
-      { swaps, sizes: [start.filter(([, r]) => r === 1).length], national },
-    );
+    return {
+      input: { start, cfbdId: input.cfbdId, seasons: seasons.map((s) => ({ ...s, teams: s.teams.filter(([id]) => pairOf.get(id) === p) })) },
+      sizes: [start.filter(([, r]) => r === 1).length],
+    };
   });
+  return { seasons, pairOf, pairs };
+}
+
+export function linkedResult({ seasons, pairOf }: LinkedSetup, runs: readonly Replay[]): LinkedReplay {
   const history = new Map(runs.flatMap((r) => [...r.history]));
   const stats = runs.map(swapStats);
   return {
@@ -113,6 +121,18 @@ export function replayLinked(input: LinkedInput, { swaps }: { swaps: number }): 
       climbers: [...history.values()].filter((h) => h[0].division === 1 && h.some((r) => r.division === 0)).length,
     },
   };
+}
+
+export function replayLinked(input: LinkedInput, { swaps }: Pick<ReplayOptions, "swaps">): LinkedReplay {
+  const setup = linkedSetup(input);
+  const cfbd = (id: number) => input.cfbdId[id] ?? Number.MAX_SAFE_INTEGER;
+  const national = new Map(
+    setup.seasons.map((s) => {
+      const teams = new Map(s.teams.map((t) => [t[0], t]));
+      return [s.season, new Map([...teams.keys()].sort(resumeCompare(teams, cfbd)).map((id, k) => [id, k + 1]))];
+    }),
+  );
+  return linkedResult(setup, setup.pairs.map(({ input: pair, sizes }) => replay(pair, { swaps, sizes, national })));
 }
 
 /** The upper conferences' best four each, plus the best résumés left from any conference. */

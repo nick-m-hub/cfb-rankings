@@ -43,6 +43,8 @@ export interface DivisionRow {
   arrival: Arrival;
   /** Where this season's finish sends the team. */
   move: "up" | "down" | null;
+  /** Wins and losses against teams in its own division; simulated schedules only. */
+  league?: readonly [wins: number, losses: number];
 }
 
 export interface SeasonResult {
@@ -80,7 +82,34 @@ export function resumeCompare(teams: ReadonlyMap<number, SeasonTeam>, cfbd: (id:
   };
 }
 
-export function replay(input: ReplayInput, { swaps, sizes = DIVISION_SIZES, national: given }: ReplayOptions): Replay {
+/** What a season's games decided, for the divisions it was given. */
+export interface SeasonPlay {
+  teams: ReadonlyMap<number, SeasonTeam>;
+  /** Order within a division, best first. */
+  compare: (a: number, b: number) => number;
+  national: ReadonlyMap<number, number>;
+  league?: ReadonlyMap<number, readonly [number, number]>;
+}
+
+/** Real results: the same whatever division a team is in. */
+export function replay(input: ReplayInput, options: ReplayOptions): Replay {
+  const cfbd = (id: number) => input.cfbdId[id] ?? Number.MAX_SAFE_INTEGER;
+  const steps = replaySteps(input, options);
+  let step = steps.next();
+  while (!step.done) {
+    const { season, teams: list } = step.value.input;
+    const teams = new Map(list.map((t) => [t[0], t]));
+    const compare = resumeCompare(teams, cfbd);
+    step = steps.next({ teams, compare, national: options.national?.get(season) ?? new Map([...teams.keys()].sort(compare).map((id, i) => [id, i + 1])) });
+  }
+  return step.value;
+}
+
+/**
+ * The replay one season at a time: yields the season's divisions before a game is played and takes back the results,
+ * so simulated schedules can depend on who is in each division.
+ */
+export function* replaySteps(input: ReplayInput, { swaps, sizes = DIVISION_SIZES }: ReplayOptions): Generator<{ input: SeasonInput; divisions: number[][] }, Replay, SeasonPlay> {
   const n = sizes.length + 1;
   const seasons = input.seasons.filter((s) => !FROZEN_SEASONS.includes(s.season)).sort((a, b) => a.season - b.season);
   const results: SeasonResult[] = [];
@@ -121,15 +150,15 @@ export function replay(input: ReplayInput, { swaps, sizes = DIVISION_SIZES, nati
       }
     }
 
-    const byResume = resumeCompare(teams, cfbd);
-    const national = given?.get(s.season) ?? new Map([...teams.keys()].sort(byResume).map((id, i) => [id, i + 1]));
-    const ordered = divisions.map((list) => [...list].sort(byResume));
+    const play: SeasonPlay = yield { input: s, divisions };
+    const ordered = divisions.map((list) => [...list].sort(play.compare));
 
     const rows = ordered.map((list, d) =>
       list.map((id, i): DivisionRow => {
-        const [, conference, score, wins, losses, ties] = teams.get(id)!;
+        const [, conference, score, wins, losses, ties] = play.teams.get(id)!;
+        const league = play.league?.get(id);
         const move = d > 0 && i < swaps ? "up" : d < n - 1 && i >= list.length - swaps ? "down" : null;
-        return { teamId: id, conference, division: d, finish: i + 1, score, wins, losses, ties, nationalRank: national.get(id)!, arrival: arrivals.get(id) ?? null, move };
+        return { teamId: id, conference, division: d, finish: i + 1, score, wins, losses, ties, nationalRank: play.national.get(id)!, arrival: arrivals.get(id) ?? null, move, ...(league && { league }) };
       }),
     );
     results.push({ season: s.season, week: s.week, final: s.final, divisions: rows });

@@ -7,6 +7,7 @@
 
 import type { CGame } from "../coefficient/engine";
 import type { Db } from "../ingest/db";
+import { MODEL_SYSTEMS } from "../models/run";
 import { CFBD_PANEL, PSI_DEFAULTS } from "../playoff-models/psi/config";
 import { loadPsiCoverage, loadPsiRatings } from "../playoff-models/psi/load";
 import { powerScores } from "../playoff-models/psi/power";
@@ -14,6 +15,7 @@ import { loadWab } from "../playoff-models/wab/load";
 import { START_SEASON } from "./config";
 import type { SeasonInput, SeasonTeam } from "./engine";
 import type { Strength } from "./playoff";
+import type { SimSeason } from "./simulate";
 
 /** End-of-season FPI from the season before the first one, which sets the first leagues. */
 export async function loadStartRatings(db: Db): Promise<[number, number][]> {
@@ -84,4 +86,25 @@ export async function loadStrength(db: Db, season: number, week: number, fbsIds:
   const panel = new Map(CFBD_PANEL.filter((m) => ratings[m]).map((m) => [m, new Map(Object.entries(ratings[m]!).map(([id, v]) => [Number(id), v]))]));
   const { teams } = powerScores(fbsIds, panel, CFBD_PANEL, new Map(), minModels);
   return Object.fromEntries([...teams].filter(([, t]) => t.powerZ !== null).map(([id, t]) => [id, Math.round(t.powerZ! * 1e4) / 1e4]));
+}
+
+/** What simulated schedules need for one finished season: ratings after its last regular week, and its real results. */
+export async function loadSimSeason(db: Db, season: number, week: number, fbsIds: ReadonlySet<number>, games: readonly CGame[]): Promise<SimSeason> {
+  const { data: system, error: systemError } = await db.from("systems").select("id").eq("name", MODEL_SYSTEMS.best).single();
+  if (systemError) throw new Error(`systems (${MODEL_SYSTEMS.best}): ${systemError.message}`);
+  const [{ data, error }, { credits }] = await Promise.all([
+    db.from("ratings").select("team_id, raw_value").eq("system_id", (system as { id: number }).id).eq("season", season).eq("week", week).order("team_id"),
+    loadWab(db, season, week, fbsIds),
+  ]);
+  if (error) throw new Error(`ratings ${season}: ${error.message}`);
+  const ratings: Record<number, number> = {};
+  for (const r of data as { team_id: number; raw_value: number | null }[]) if (r.raw_value !== null) ratings[r.team_id] = Math.round(r.raw_value * 100) / 100;
+  const missing = [...fbsIds].filter((id) => ratings[id] === undefined);
+  if (missing.length) throw new Error(`${season} week ${week}: no ${MODEL_SYSTEMS.best} rating for teams ${missing.join(", ")}; run npm run compute`);
+  const between = games.filter((g) => !g.post && g.hp !== g.ap && fbsIds.has(g.h) && fbsIds.has(g.a)).sort((a, b) => a.w - b.w);
+  return {
+    ratings,
+    games: between.map((g) => [g.h, g.a, g.hp, g.ap, g.n ? 1 : 0]),
+    fcs: [...credits].flatMap(([id, list]) => list.filter((c) => fbsIds.has(id) && !fbsIds.has(c[1])).map((c): SimSeason["fcs"][number] => [id, c[3], c[4], Math.round(c[5] * 1e3) / 1e3])),
+  };
 }

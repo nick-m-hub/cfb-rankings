@@ -9,6 +9,7 @@ import { FROZEN_SEASONS, START_SEASON } from "./config";
 import type { ReplayInput, SeasonInput } from "./engine";
 import { loadSeasonInput, loadStartRatings, loadStrength } from "./load";
 import type { Strength } from "./playoff";
+import type { SimData, SimulationFile } from "./simulate";
 
 export interface PromotionData extends Omit<ReplayInput, "cfbdId"> {
   teams: Record<number, CoefficientTeam>;
@@ -64,4 +65,20 @@ export async function getPromotionSeasons(): Promise<number[]> {
   if (!data) return [];
   const last = data.seasons[data.seasons.length - 1].season;
   return [...data.seasons.map((s) => s.season), ...FROZEN_SEASONS.filter((s) => s > START_SEASON && s < last)].sort((a, b) => b - a);
+}
+
+/** What Linked Conferences needs to simulate schedules, and the odds for one season's page. */
+export interface Simulation {
+  /** Finished seasons only. */
+  data: SimData;
+  /** By swaps setting: share of runs each team spent in its pair's upper conference in this season. */
+  odds: Record<number, Record<number, number>>;
+}
+
+/** From simulation.json (npm run promotion-sim): finished seasons don't change, and the odds take many seconds. */
+export async function getSimulation(season: number): Promise<Simulation> {
+  "use cache";
+  cacheLife("max");
+  const { data, odds } = (await import("./simulation.json")).default as unknown as SimulationFile;
+  return { data, odds: Object.fromEntries(Object.entries(odds).map(([swaps, seasons]) => [swaps, seasons[season] ?? {}])) };
 }

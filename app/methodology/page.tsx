@@ -301,6 +301,15 @@ export default async function Methodology() {
         would fall short in another. Its playoff takes the top four in each power conference plus the four best
         r&eacute;sum&eacute;s left, seeded the same way.
       </p>
+      <p>
+        Linked Conferences can also simulate the schedule. Each team then plays 8 or 9 games in the conference it has
+        reached and about 12 in all. Two teams that really met that season keep the real result. Every other game is
+        simulated from both teams&apos; best-team ratings at the end of that regular season, 2.5 points for home field and
+        a typical miss of 12.4 points. Conference record sets the order, then r&eacute;sum&eacute;. About half of recent
+        conference games are simulated, so any one history is only one way it could have gone; the odds come from 500.
+        A team&apos;s rating comes from its real season, so years in a stronger conference don&apos;t change its recruiting
+        or budget here.
+      </p>
 
       <h2>Fine print</h2>
       <p>
