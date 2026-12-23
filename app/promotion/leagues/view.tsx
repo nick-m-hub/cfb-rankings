@@ -1,0 +1,25 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { PromotionLeagues, PromotionLeaguesFromUrl } from "@/components/PromotionLeagues";
+import { PageHeader } from "@/components/ui";
+import { DEFAULT_SWAPS } from "@/lib/promotion/config";
+import { getPromotionData, getPromotionSeasons } from "@/lib/promotion/data";
+
+export async function LeaguesView({ season }: { season?: number }) {
+  const [data, seasons] = await Promise.all([getPromotionData(), getPromotionSeasons()]);
+  if (!data || seasons.length === 0) return <p>No data yet. Run the backfill.</p>;
+  const s = season ?? seasons[0];
+  if (!seasons.includes(s)) notFound();
+  return (
+    <>
+      <PageHeader
+        title={<>Promotion &amp; Relegation <span className="text-muted">·</span> {s}</>}
+        dek="A what-if: every FBS team in four national leagues since 2014. Each season's real results decide who goes up and who goes down."
+      />
+      {/* The swaps setting lives in `?swaps=`, read on the client so season pages stay prerendered. */}
+      <Suspense fallback={<PromotionLeagues data={data} seasons={seasons} season={s} initialSwaps={DEFAULT_SWAPS} />}>
+        <PromotionLeaguesFromUrl data={data} seasons={seasons} season={s} />
+      </Suspense>
+    </>
+  );
+}

@@ -273,6 +273,19 @@ export default async function Methodology() {
         values for seeding.
       </p>
 
+      <h2>Promotion &amp; Relegation</h2>
+      <p>
+        <Link href="/promotion/leagues">Promotion &amp; Relegation</Link> replays every season since 2014 with FBS split
+        into four national leagues: the Premier, the Championship and League One with 34 teams each, and League Two with
+        the rest. The final 2013 FPI
+        ratings set the first leagues. After that, each season&apos;s most deserving score orders them, and the top six
+        of each lower league swap with the bottom six of the one above (adjustable). The regular season counts,
+        conference title games included; bowls and the playoff don&apos;t. 2020 is frozen because COVID schedules ran
+        from 2 to 12 games. New FBS teams start in League Two, and when a team leaves FBS the next-best team below takes
+        its spot. Teams played their real schedules, so only about a quarter to a third of a league&apos;s games were
+        against teams in the same league.
+      </p>
+
       <h2>Fine print</h2>
       <p>
         A team&apos;s best win and worst loss are the best team it beat and the worst team it lost to, judged by our

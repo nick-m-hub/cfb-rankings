@@ -21,6 +21,7 @@ const LINKS: NavLink[] = [
     label: "Playoff Models",
     children: PLAYOFF_MODELS.map((m) => ({ href: modelHref(m.slug), label: m.label, description: m.title })),
   },
+  { href: "/promotion/leagues", label: "Promotion & Relegation" },
   { href: "/methodology", label: "Methodology" },
 ];
 

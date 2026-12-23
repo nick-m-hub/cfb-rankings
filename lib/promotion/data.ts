@@ -1,0 +1,50 @@
+// Server-side data for the National Leagues page: every season's records and résumé scores, small enough (~1,700
+// rows) to ship whole so the browser can replay the full history when the swaps slider moves.
+
+import { cacheLife, cacheTag } from "next/cache";
+import { getBase, getSeasonGames, type CoefficientTeam } from "../coefficient/data";
+import { createAdminDb } from "../ingest/db";
+import { RANKINGS_TAG } from "../rankings/data";
+import { FROZEN_SEASONS, START_SEASON } from "./config";
+import type { ReplayInput, SeasonInput } from "./engine";
+import { loadSeasonInput, loadStartRatings } from "./load";
+
+export interface PromotionData extends Omit<ReplayInput, "cfbdId"> {
+  teams: Record<number, CoefficientTeam>;
+}
+
+/**
+ * One season's input. Past seasons never change, so only the newest (`live`) carries the rankings tag; otherwise
+ * every refresh would recompute twelve finished seasons.
+ */
+async function getSeasonInput(season: number, live: boolean): Promise<SeasonInput | null> {
+  "use cache";
+  cacheLife("max");
+  if (live) cacheTag(RANKINGS_TAG);
+  const { fbs } = await getBase();
+  return loadSeasonInput(createAdminDb(), season, fbs[season], await getSeasonGames(season));
+}
+
+export async function getPromotionData(): Promise<PromotionData | null> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(RANKINGS_TAG);
+  const base = await getBase();
+  const wanted = base.seasons.filter((s) => s >= START_SEASON && !FROZEN_SEASONS.includes(s));
+  if (wanted[0] !== START_SEASON) return null;
+  const newest = wanted[wanted.length - 1];
+  const [start, ...inputs] = await Promise.all([loadStartRatings(createAdminDb()), ...wanted.map((s) => getSeasonInput(s, s === newest))]);
+  // The newest season is left out until its first game.
+  const seasons = inputs.filter((s) => s !== null);
+  const teams: Record<number, CoefficientTeam> = {};
+  for (const s of seasons) for (const [id] of s.teams) if (base.teams[id]) teams[id] = base.teams[id];
+  return { start, seasons, teams };
+}
+
+/** Seasons with a page, newest first, frozen ones included. */
+export async function getPromotionSeasons(): Promise<number[]> {
+  const data = await getPromotionData();
+  if (!data) return [];
+  const last = data.seasons[data.seasons.length - 1].season;
+  return [...data.seasons.map((s) => s.season), ...FROZEN_SEASONS.filter((s) => s > START_SEASON && s < last)].sort((a, b) => b - a);
+}

@@ -17,6 +17,7 @@
     "npi-field": "tsx --env-file=.env.local scripts/npi-field.ts",
     "psi-field": "tsx --env-file=.env.local scripts/psi-field.ts",
     "pairwise-field": "tsx --env-file=.env.local scripts/pairwise-field.ts",
+    "promotion-table": "tsx --env-file=.env.local scripts/promotion-table.ts",
     "sync-locations": "tsx --env-file=.env.local scripts/sync-locations.ts",
     "wab-field": "tsx --env-file=.env.local scripts/wab-field.ts",
     "fcs-field": "tsx --env-file=.env.local scripts/fcs-field.ts",
