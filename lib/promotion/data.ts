@@ -7,10 +7,13 @@ import { createAdminDb } from "../ingest/db";
 import { RANKINGS_TAG } from "../rankings/data";
 import { FROZEN_SEASONS, START_SEASON } from "./config";
 import type { ReplayInput, SeasonInput } from "./engine";
-import { loadSeasonInput, loadStartRatings } from "./load";
+import { loadSeasonInput, loadStartRatings, loadStrength } from "./load";
+import type { Strength } from "./playoff";
 
 export interface PromotionData extends Omit<ReplayInput, "cfbdId"> {
   teams: Record<number, CoefficientTeam>;
+  /** Outside-ratings strength by season, for playoff seeds. A season without enough ratings is left out. */
+  strength: Record<number, Strength>;
 }
 
 /**
@@ -23,6 +26,14 @@ async function getSeasonInput(season: number, live: boolean): Promise<SeasonInpu
   if (live) cacheTag(RANKINGS_TAG);
   const { fbs } = await getBase();
   return loadSeasonInput(createAdminDb(), season, fbs[season], await getSeasonGames(season));
+}
+
+async function getStrength(season: number, week: number, live: boolean): Promise<Strength | null> {
+  "use cache";
+  cacheLife("max");
+  if (live) cacheTag(RANKINGS_TAG);
+  const { fbs } = await getBase();
+  return loadStrength(createAdminDb(), season, week, fbs[season].map(([id]) => id));
 }
 
 export async function getPromotionData(): Promise<PromotionData | null> {
@@ -38,7 +49,13 @@ export async function getPromotionData(): Promise<PromotionData | null> {
   const seasons = inputs.filter((s) => s !== null);
   const teams: Record<number, CoefficientTeam> = {};
   for (const s of seasons) for (const [id] of s.teams) if (base.teams[id]) teams[id] = base.teams[id];
-  return { start, seasons, teams };
+  const strengths = await Promise.all(seasons.map((s) => getStrength(s.season, s.week, s.season === newest)));
+  const strength: Record<number, Strength> = {};
+  seasons.forEach((s, i) => {
+    const v = strengths[i];
+    if (v) strength[s.season] = v;
+  });
+  return { start, seasons, teams, strength };
 }
 
 /** Seasons with a page, newest first, frozen ones included. */

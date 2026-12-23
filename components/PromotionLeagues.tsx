@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_SWAPS, FROZEN_SEASONS, LEAGUES_PATH, LEAGUE_NAMES, LEAGUE_SHORT, MAX_SWAPS, MIN_SWAPS, START_SEASON, parseSwaps } from "@/lib/promotion/config";
+import { DEFAULT_SWAPS, FIRST_SNAPSHOT_SEASON, FROZEN_SEASONS, LEAGUES_PATH, LEAGUE_NAMES, LEAGUE_SHORT, MAX_SWAPS, MIN_SWAPS, PLAYOFF, START_SEASON, parseSwaps } from "@/lib/promotion/config";
 import type { PromotionData } from "@/lib/promotion/data";
 import { byConference, replay, swapStats, type Arrival, type DivisionRow, type HistoryRow, type SeasonResult, type SwapStats } from "@/lib/promotion/engine";
+import { drawnSlots } from "@/lib/playoff-models/shared/bracket";
+import { buildPlayoff, type Strength } from "@/lib/promotion/playoff";
+import { PlayoffBracket, type BracketTeam } from "./PlayoffBracket";
 import { TeamHistoryChart } from "./TeamHistoryChart";
 import { TeamLogo } from "./TeamLogo";
 import { Card, Select } from "./ui";
@@ -107,7 +110,7 @@ export function PromotionLeagues({ data, seasons, season, initialSwaps }: Props 
 
       <HowItWorks swaps={swaps} stats={stats} />
 
-      {shown ? <SeasonView shown={shown} teams={teams} onOpen={setOpen} /> : <FrozenSeason season={season} swaps={swaps} />}
+      {shown ? <SeasonView shown={shown} teams={teams} strength={data.strength[season]} onOpen={setOpen} /> : <FrozenSeason season={season} swaps={swaps} />}
 
       {open !== null && <TeamDialog key={open} id={open} teams={teams} rows={result.history.get(open) ?? []} seasons={result.seasons} onClose={() => setOpen(null)} />}
     </div>
@@ -139,7 +142,7 @@ function TeamButton({ teams, id, onOpen, size = 20, wrap = false }: { teams: Tea
   );
 }
 
-function SeasonView({ shown, teams, onOpen }: { shown: SeasonResult; teams: Teams; onOpen: (id: number) => void }) {
+function SeasonView({ shown, teams, strength, onOpen }: { shown: SeasonResult; teams: Teams; strength: Strength | undefined; onOpen: (id: number) => void }) {
   const { divisions, final, season } = shown;
   return (
     <>
@@ -163,6 +166,8 @@ function SeasonView({ shown, teams, onOpen }: { shown: SeasonResult; teams: Team
           ))}
         </div>
       </section>
+
+      <PlayoffSection shown={shown} teams={teams} strength={strength} onOpen={onOpen} />
 
       <section aria-labelledby="tables">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -292,6 +297,67 @@ function ConferenceSummary({ shown, teams, onOpen }: { shown: SeasonResult; team
         </table>
       </Card>
     </section>
+  );
+}
+
+function PlayoffSection({ shown, teams, strength, onOpen }: { shown: SeasonResult; teams: Teams; strength: Strength | undefined; onOpen: (id: number) => void }) {
+  const { field, open, firstOut, bracket, strengthRank } = useMemo(() => buildPlayoff(shown, strength), [shown, strength]);
+  const { season, week, final } = shown;
+  function bracketTeam(seed: number): BracketTeam | undefined {
+    const r = field[seed - 1];
+    if (!r) return undefined;
+    const t = teamInfo(teams, r.teamId);
+    const s = strengthRank.get(r.teamId);
+    const league = LEAGUE_NAMES[r.division];
+    return {
+      id: r.teamId,
+      name: t.name,
+      cfbdId: t.cfbdId,
+      color: t.color,
+      title: `${t.name} (${rec(r)}): ${league}, résumé #${r.nationalRank}${s ? `, strength #${s}` : ""}`,
+      badge: r.division === 0 ? undefined : { label: LEAGUE_SHORT[r.division], title: `Played in ${r.division === 1 ? "the " : ""}${league}`, tone: "accent" },
+    };
+  }
+  const below = [...new Set(field.map((r) => r.division))].filter((d) => d > 0).sort();
+  return (
+    <section aria-labelledby="playoff" className="mb-10">
+      <h2 id="playoff" className="font-display text-2xl font-semibold">{season} playoff</h2>
+      <p className="mb-4 max-w-3xl text-sm text-muted">
+        {final ? "" : `If the season ended today, through week ${week}. `}The Premier&apos;s top {PLAYOFF.premierSpots} get in, plus the {PLAYOFF.openSpots} best résumés left from any league. The top {PLAYOFF.byes} résumés get byes.{" "}
+        {strengthRank.size > 0 ? `Seeds ${PLAYOFF.byes + 1} to ${field.length} go by strength, the median of several outside computer ratings.` : "There aren't enough outside ratings yet to seed by strength, so every seed goes by résumé."}
+      </p>
+      <PlayoffBracket slots={drawnSlots(bracket)} team={bracketTeam} onOpen={onOpen} campusRounds={2} neutralFrom={4} />
+      {below.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          Played below the Premier: {below.map((d) => `${LEAGUE_SHORT[d]} = ${LEAGUE_NAMES[d]}`).join(", ")}.
+        </p>
+      )}
+      <Card className="mt-4 grid gap-6 p-4 sm:grid-cols-2">
+        <SpotList title="The four open spots" rows={open} teams={teams} onOpen={onOpen} />
+        <SpotList title="First four out" rows={firstOut} teams={teams} onOpen={onOpen} />
+      </Card>
+      {season < FIRST_SNAPSHOT_SEASON && strengthRank.size > 0 && (
+        <p className="mt-3 text-xs text-muted">Strength for {season} mostly uses end-of-season ratings, which include that year&apos;s bowls and real playoff.</p>
+      )}
+    </section>
+  );
+}
+
+function SpotList({ title, rows, teams, onOpen }: { title: string; rows: DivisionRow[]; teams: Teams; onOpen: (id: number) => void }) {
+  return (
+    <div className="min-w-0">
+      <h3 className="mb-1.5 text-sm font-semibold">{title}</h3>
+      <ul className="space-y-1 text-sm">
+        {rows.map((r) => (
+          <li key={r.teamId} className="flex items-center justify-between gap-3">
+            <TeamButton teams={teams} id={r.teamId} onOpen={onOpen} size={18} />
+            <span className="shrink-0 text-xs text-muted tabular-nums">
+              {LEAGUE_NAMES[r.division]} · {rec(r)} · #{r.nationalRank}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -472,10 +538,13 @@ function HowItWorks({ swaps, stats }: { swaps: number; stats: SwapStats }) {
               The Premier is the top tier, then the Championship, League One and League Two. The first three have 34 teams each and League Two has everyone else. The first ones, in {START_SEASON}, were set by the final {START_SEASON - 1} FPI ratings.
             </Point>
             <Point title="Results decide.">
-              Teams are ordered by our <Link href="/methodology" className="text-accent underline underline-offset-2">most deserving score</Link>, which credits each win or loss for how hard the game was. The whole regular season counts, non-conference and conference title games included. Bowls and the playoff don&apos;t.
+              Teams are ordered by our <Link href="/methodology" className="text-accent underline underline-offset-2">most deserving score</Link>, which credits each win or loss for how hard the game was. The whole regular season counts, non-conference and conference title games included. Bowls and the real playoff don&apos;t.
             </Point>
             <Point title="Automatic movement.">
               {swaps === 1 ? "The top team of each lower league swaps places with the bottom team" : `The top ${swaps} of each lower league swap places with the bottom ${swaps}`} of the one above, and next season starts from there.
+            </Point>
+            <Point title="The playoff.">
+              24 teams: the Premier&apos;s top {PLAYOFF.premierSpots} and the {PLAYOFF.openSpots} best résumés left. Byes go to the best résumés and the other seeds to the strongest teams. It doesn&apos;t affect who goes up or down.
             </Point>
             <Point title="Special cases.">New FBS teams start in League Two. When a team leaves FBS, the next-best team below takes its spot. 2020 is frozen.</Point>
           </ul>

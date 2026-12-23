@@ -23,6 +23,11 @@ export const START_SEASON = 2014;
 /** Seasons with no table and no movement. 2020: COVID schedules ran from 2 to 12 games. */
 export const FROZEN_SEASONS: readonly number[] = [2020];
 
+/** The season-ending playoff (playoff.ts): Premier teams in, open spots for the best résumés left, first-round byes. */
+export const PLAYOFF = { premierSpots: 20, openSpots: 4, byes: 8, firstOut: 4 } as const;
+/** First season whose outside ratings were saved week by week; earlier ones are mostly end-of-season values. */
+export const FIRST_SNAPSHOT_SEASON = 2026;
+
 export const LEAGUES_PATH = "/promotion/leagues";
 
 /** A `?swaps=` value; anything missing or out of range means the default. */

@@ -285,6 +285,12 @@ export default async function Methodology() {
         its spot. Teams played their real schedules, so only about a quarter to a third of a league&apos;s games were
         against teams in the same league.
       </p>
+      <p>
+        Each season ends with a 24-team playoff: the Premier&apos;s top 20, plus the four best r&eacute;sum&eacute;s left in any
+        league. The eight best r&eacute;sum&eacute;s get byes, and seeds 9&ndash;24 go by strength, the median of the outside
+        ratings we store (SP+, FPI, Elo, SRS and CORE where available). It doesn&apos;t affect promotion or relegation.
+        Strength for seasons before 2026 mostly uses end-of-season ratings, which include bowls.
+      </p>
 
       <h2>Fine print</h2>
       <p>

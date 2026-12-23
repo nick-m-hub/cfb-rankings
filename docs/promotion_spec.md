@@ -19,6 +19,18 @@ conferences. **Only B is built.** `/promotion` redirects to it until a second sy
 | Team leaving FBS | Best team below that wasn't already promoted moves up, all the way down (only UAB in 2015 so far) |
 | Unfinished season | Shown as "if the season ended today" |
 
+## Playoff
+
+Added 2026-12-22 (`lib/promotion/playoff.ts`, numbers in `PLAYOFF`): the Premier's top 20 plus the four best résumés left
+from any league (a Premier team below 20th can take one). Seeds 1–8, the byes, by résumé; 9–24 by strength (median
+z-score of SP+, FPI, Elo, SRS, CORE; résumé if fewer than three are stored). Fixed bracket, no conference avoidance,
+no effect on promotion. Seasons before 2026 use mostly end-of-season ratings for strength.
+
+Considered: league winners plus 20 at-large, and 24 best résumés (leagues barely matter); fixed quotas for the lower
+leagues (a #4 résumé in League One would be a #17 seed); the four open spots by strength (passes over winners: 2015
+Iowa 12-1, 2021 UTSA 12-1, 2023 Liberty 13-0, for 7-5 teams); every seed by strength (2026 Ohio State, 8-4 and #3 in
+strength, would get a bye).
+
 ## Replay on real data (2014–2026, 6 swaps)
 
 - 68 teams have played in the Premier. Never below it: Alabama, Ohio State, Georgia, LSU, Clemson, Oklahoma.

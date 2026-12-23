@@ -7,9 +7,13 @@
 
 import type { CGame } from "../coefficient/engine";
 import type { Db } from "../ingest/db";
+import { CFBD_PANEL, PSI_DEFAULTS } from "../playoff-models/psi/config";
+import { loadPsiCoverage, loadPsiRatings } from "../playoff-models/psi/load";
+import { powerScores } from "../playoff-models/psi/power";
 import { loadWab } from "../playoff-models/wab/load";
 import { START_SEASON } from "./config";
 import type { SeasonInput, SeasonTeam } from "./engine";
+import type { Strength } from "./playoff";
 
 /** End-of-season FPI from the season before the first one, which sets the first leagues. */
 export async function loadStartRatings(db: Db): Promise<[number, number][]> {
@@ -65,4 +69,19 @@ export async function loadSeasonInput(db: Db, season: number, fbs: readonly [num
     return [id, conference, score === undefined ? null : Math.round(score * 1e6) / 1e6, r.w, r.l, r.t];
   });
   return { season, week, final, teams };
+}
+
+/**
+ * Each FBS team's strength for the playoff's lower seeds: the median z-score of the stored outside ratings (SP+, FPI,
+ * Elo, SRS, CORE) in the newest week up to `week` with enough of them. Null when no week has enough.
+ */
+export async function loadStrength(db: Db, season: number, week: number, fbsIds: readonly number[]): Promise<Strength | null> {
+  const { minModels } = PSI_DEFAULTS;
+  const coverage = await loadPsiCoverage(db, season);
+  const weeks = [...coverage].filter(([w, models]) => w <= week && models.length >= minModels).map(([w]) => w);
+  if (weeks.length === 0) return null;
+  const { ratings } = await loadPsiRatings(db, season, Math.max(...weeks), new Set(fbsIds));
+  const panel = new Map(CFBD_PANEL.filter((m) => ratings[m]).map((m) => [m, new Map(Object.entries(ratings[m]!).map(([id, v]) => [Number(id), v]))]));
+  const { teams } = powerScores(fbsIds, panel, CFBD_PANEL, new Map(), minModels);
+  return Object.fromEntries([...teams].filter(([, t]) => t.powerZ !== null).map(([id, t]) => [id, Math.round(t.powerZ! * 1e4) / 1e4]));
 }
